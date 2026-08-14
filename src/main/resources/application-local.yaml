@@ -1,0 +1,17 @@
+spring:
+  config:
+    activate:
+      on-profile: local
+  docker:
+    compose:
+      enabled: true
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+    oauth:
+      client-id: fitness-web
+      use-pkce-with-authorization-code-grant: true

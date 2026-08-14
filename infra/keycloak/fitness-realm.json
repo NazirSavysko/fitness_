@@ -1,0 +1,111 @@
+{
+  "realm": "fitness",
+  "displayName": "Fitness",
+  "enabled": true,
+  "sslRequired": "external",
+  "registrationAllowed": true,
+  "registrationEmailAsUsername": true,
+  "rememberMe": true,
+  "verifyEmail": true,
+  "loginWithEmailAllowed": true,
+  "duplicateEmailsAllowed": false,
+  "resetPasswordAllowed": true,
+  "editUsernameAllowed": false,
+  "bruteForceProtected": true,
+  "defaultRoles": ["USER"],
+  "roles": {
+    "realm": [
+      {"name": "USER", "description": "Registered fitness user"},
+      {"name": "TRAINER", "description": "Trainer capabilities in addition to USER"},
+      {"name": "ADMIN", "description": "Administrative capabilities; never self-assigned"}
+    ]
+  },
+  "clients": [
+    {
+      "clientId": "fitness-api",
+      "name": "Fitness API audience",
+      "enabled": true,
+      "bearerOnly": true,
+      "protocol": "openid-connect"
+    },
+    {
+      "clientId": "fitness-web",
+      "name": "Fitness browser client",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "redirectUris": [
+        "${FITNESS_WEB_REDIRECT_URI}",
+        "http://localhost:8080/swagger-ui/oauth2-redirect.html"
+      ],
+      "webOrigins": ["${FITNESS_WEB_ORIGIN}", "http://localhost:8080"],
+      "attributes": {"pkce.code.challenge.method": "S256"},
+      "protocolMappers": [
+        {
+          "name": "fitness-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "fitness-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "clientId": "fitness-cli",
+      "name": "Fitness local CLI",
+      "description": "Development and integration testing only",
+      "enabled": true,
+      "publicClient": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": true,
+      "serviceAccountsEnabled": false,
+      "protocol": "openid-connect",
+      "protocolMappers": [
+        {
+          "name": "fitness-api-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "consentRequired": false,
+          "config": {
+            "included.client.audience": "fitness-api",
+            "access.token.claim": "true",
+            "id.token.claim": "false",
+            "introspection.token.claim": "true"
+          }
+        }
+      ]
+    }
+  ],
+  "users": [
+    {
+      "id": "11111111-1111-4111-8111-111111111111",
+      "username": "user@fitness.local",
+      "email": "user@fitness.local",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": ["USER"],
+      "credentials": [
+        {"type": "password", "value": "${FITNESS_DEV_USER_PASSWORD}", "temporary": false}
+      ]
+    },
+    {
+      "id": "22222222-2222-4222-8222-222222222222",
+      "username": "trainer@fitness.local",
+      "email": "trainer@fitness.local",
+      "emailVerified": true,
+      "enabled": true,
+      "realmRoles": ["USER", "TRAINER"],
+      "credentials": [
+        {"type": "password", "value": "${FITNESS_DEV_TRAINER_PASSWORD}", "temporary": false}
+      ]
+    }
+  ]
+}
