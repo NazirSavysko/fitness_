@@ -1,0 +1,9 @@
+@ApplicationModule(
+        displayName = "Exercise",
+        allowedDependencies = {"auth::api", "shared::error", "shared::validation"}
+)
+@NullMarked
+package com.fitness.exercise;
+
+import org.jspecify.annotations.NullMarked;
+import org.springframework.modulith.ApplicationModule;

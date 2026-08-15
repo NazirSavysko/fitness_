@@ -1,6 +1,7 @@
 package com.fitness.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -34,15 +35,25 @@ class PostgreSqlMigrationIntegrationTest {
         Flyway userFlyway = flyway("flyway_schema_history_user", "classpath:db/migration/user", true);
         MigrateResult userResult = userFlyway.migrate();
 
+        Flyway exerciseFlyway = flyway(
+                "flyway_schema_history_exercise", "classpath:db/migration/exercise", true);
+        MigrateResult exerciseResult = exerciseFlyway.migrate();
+
         assertThat(rootResult.success).isTrue();
-        assertThat(rootResult.migrationsExecuted).isEqualTo(1);
+        assertThat(rootResult.migrationsExecuted).isEqualTo(2);
         assertThat(userResult.success).isTrue();
         assertThat(userResult.migrationsExecuted).isEqualTo(2);
+        assertThat(exerciseResult.success).isTrue();
+        assertThat(exerciseResult.migrationsExecuted).isEqualTo(2);
 
         try (Connection connection = connection()) {
-            assertThat(schemas(connection)).contains("platform_data", "user_data");
+            assertThat(schemas(connection)).contains("platform_data", "user_data", "exercise_data");
             assertThat(tables(connection, "platform_data"))
-                    .contains("event_publication", "flyway_schema_history", "flyway_schema_history_user");
+                    .contains(
+                            "event_publication",
+                            "flyway_schema_history",
+                            "flyway_schema_history_user",
+                            "flyway_schema_history_exercise");
             assertThat(tables(connection, "user_data")).containsExactlyInAnyOrder(
                     "trainer_link",
                     "trainer_profile",
@@ -51,6 +62,18 @@ class PostgreSqlMigrationIntegrationTest {
                     "user_profile",
                     "user_settings",
                     "user_weight_measurement"
+            );
+            assertThat(tables(connection, "exercise_data")).containsExactlyInAnyOrder(
+                    "equipment",
+                    "exercise",
+                    "exercise_alternative",
+                    "exercise_equipment",
+                    "exercise_favorite",
+                    "exercise_secondary_muscle",
+                    "exercise_submission",
+                    "exercise_translation",
+                    "exercise_video_link",
+                    "muscle_group"
             );
             assertThat(columns(connection, "platform_data", "event_publication")).contains(
                     "id",
@@ -74,21 +97,50 @@ class PostgreSqlMigrationIntegrationTest {
                     "trainer_profile_specialization_catalog_idx",
                     "trainer_link_trainer_order_idx"
             );
+            assertThat(indexes(connection, "exercise_data")).contains(
+                    "muscle_group_active_order_idx",
+                    "equipment_active_order_idx",
+                    "exercise_visible_owner_idx",
+                    "exercise_primary_muscle_idx",
+                    "exercise_name_trgm_idx",
+                    "exercise_secondary_muscle_group_idx",
+                    "exercise_equipment_equipment_idx",
+                    "exercise_alternative_target_idx",
+                    "exercise_favorite_exercise_idx",
+                    "exercise_submission_one_pending_idx",
+                    "exercise_submission_admin_queue_idx",
+                    "exercise_submission_author_history_idx",
+                    "exercise_translation_name_trgm_idx"
+            );
             assertThat(queryInt(connection,
                     "SELECT count(*) FROM user_data.trainer_specialization_catalog WHERE active"))
                     .isEqualTo(5);
             assertThat(queryInt(connection,
                     "SELECT count(*) FROM platform_data.flyway_schema_history WHERE success"))
-                    .isEqualTo(1);
+                    .isEqualTo(2);
             assertThat(queryInt(connection,
                     "SELECT count(*) FROM platform_data.flyway_schema_history_user WHERE success"))
                     .isEqualTo(3);
+            assertThat(queryInt(connection,
+                    "SELECT count(*) FROM platform_data.flyway_schema_history_exercise WHERE success"))
+                    .isEqualTo(3);
+            assertThat(queryInt(connection,
+                    "SELECT count(*) FROM exercise_data.muscle_group WHERE active"))
+                    .isEqualTo(10);
+            assertThat(queryInt(connection,
+                    "SELECT count(*) FROM exercise_data.equipment WHERE active"))
+                    .isEqualTo(12);
+            assertThat(queryInt(connection,
+                    "SELECT count(*) FROM pg_catalog.pg_extension WHERE extname = 'pg_trgm'"))
+                    .isEqualTo(1);
 
             verifyUserAggregateCascade(connection);
+            verifyExerciseConstraints(connection);
         }
 
         assertThat(rootFlyway.migrate().migrationsExecuted).isZero();
         assertThat(userFlyway.migrate().migrationsExecuted).isZero();
+        assertThat(exerciseFlyway.migrate().migrationsExecuted).isZero();
     }
 
     private static Flyway flyway(String historyTable, String location, boolean baseline) {
@@ -96,7 +148,7 @@ class PostgreSqlMigrationIntegrationTest {
                 .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .locations(location)
                 .defaultSchema("platform_data")
-                .schemas("platform_data", "user_data")
+                .schemas("platform_data", "user_data", "exercise_data")
                 .table(historyTable)
                 .cleanDisabled(true);
         if (baseline) {
@@ -115,7 +167,7 @@ class PostgreSqlMigrationIntegrationTest {
     private static Set<String> schemas(Connection connection) throws SQLException {
         return queryStrings(connection,
                 "SELECT schema_name FROM information_schema.schemata "
-                        + "WHERE schema_name IN ('platform_data', 'user_data')");
+                        + "WHERE schema_name IN ('platform_data', 'user_data', 'exercise_data')");
     }
 
     private static Set<String> tables(Connection connection, String schema) throws SQLException {
@@ -207,6 +259,50 @@ class PostgreSqlMigrationIntegrationTest {
         assertThat(queryInt(connection,
                 "SELECT count(*) FROM user_data.trainer_specialization_catalog"))
                 .isEqualTo(5);
+    }
+
+    private static void verifyExerciseConstraints(Connection connection) throws SQLException {
+        UUID exerciseId = UUID.fromString("dddddddd-dddd-7ddd-8ddd-dddddddddddd");
+        UUID muscleId = UUID.fromString("10000000-0000-7000-8000-000000000001");
+        UUID equipmentId = UUID.fromString("20000000-0000-7000-8000-000000000005");
+
+        try (PreparedStatement exercise = connection.prepareStatement(
+                "INSERT INTO exercise_data.exercise "
+                        + "(id, external_id, name, primary_muscle_id, measurement_type, is_custom, owner_user_id) "
+                        + "VALUES (?, 'migration-fixture', 'Migration fixture', ?, 'REPS_ONLY', FALSE, NULL)");
+             PreparedStatement equipment = connection.prepareStatement(
+                     "INSERT INTO exercise_data.exercise_equipment (exercise_id, equipment_id) VALUES (?, ?)")) {
+            exercise.setObject(1, exerciseId);
+            exercise.setObject(2, muscleId);
+            exercise.executeUpdate();
+            equipment.setObject(1, exerciseId);
+            equipment.setObject(2, equipmentId);
+            equipment.executeUpdate();
+        }
+
+        assertThatThrownBy(() -> execute(connection,
+                "INSERT INTO exercise_data.exercise "
+                        + "(id, name, primary_muscle_id, measurement_type, is_custom, owner_user_id) VALUES "
+                        + "('eeeeeeee-eeee-7eee-8eee-eeeeeeeeeeee', 'Invalid owner', '" + muscleId
+                        + "', 'REPS_ONLY', FALSE, 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa')"))
+                .isInstanceOf(SQLException.class);
+        assertThatThrownBy(() -> execute(connection,
+                "INSERT INTO exercise_data.exercise_alternative "
+                        + "(exercise_id, alternative_exercise_id, order_index) VALUES ('" + exerciseId + "', '"
+                        + exerciseId + "', 0)"))
+                .isInstanceOf(SQLException.class);
+        assertThatThrownBy(() -> execute(connection,
+                "INSERT INTO exercise_data.exercise_video_link "
+                        + "(id, exercise_id, original_url, provider, video_key, start_seconds, order_index) VALUES "
+                        + "('ffffffff-ffff-7fff-8fff-ffffffffffff', '" + exerciseId
+                        + "', 'https://youtu.be/example', 'YOUTUBE', 'example', -1, 0)"))
+                .isInstanceOf(SQLException.class);
+    }
+
+    private static void execute(Connection connection, String sql) throws SQLException {
+        try (Statement statement = connection.createStatement()) {
+            statement.executeUpdate(sql);
+        }
     }
 
     private static Set<String> queryStrings(Connection connection, String sql) throws SQLException {

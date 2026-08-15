@@ -1,6 +1,6 @@
 # Fitness backend
 
-Fitness is a Spring Boot modular monolith for strength training and remote coaching. Step 0–1 establishes the shared/auth foundation and the reference `user` module: profile, settings, body-weight history, trainer profile, JWT security, PostgreSQL migrations, and local infrastructure.
+Fitness is a Spring Boot modular monolith for strength training and remote coaching. Steps 0–2 establish the shared/auth foundation, the reference `user` module, and the `exercise` catalogue: common and personal exercises, translated cards, composable search, favourites, moderation submissions, JWT security, PostgreSQL migrations, and local infrastructure.
 
 ## Prerequisites
 
@@ -111,6 +111,30 @@ Swagger uses the browser client and Authorization Code + PKCE rather than the de
 
 The main routes are `/api/v1/me`, `/api/v1/me/profile`, `/api/v1/me/settings`, `/api/v1/me/profile/photo`, `/api/v1/me/weight-measurements`, `/api/v1/me/trainer-profile`, `/api/v1/trainers/{id}`, and `/api/v1/trainer-specializations`.
 
+Exercise catalogue routes are grouped under `/api/v1/exercises`: paginated search and card reads, personal create/update/hide/restore/delete, and `/{exerciseId}/favorite`. Reference lists are `/api/v1/exercise-muscle-groups` and `/api/v1/exercise-equipment`; a user's moderation history is `/api/v1/me/exercise-submissions`. Administrator-only reference and review operations are under `/api/v1/admin`.
+
+## Import the exercise starter catalogue
+
+The complete free-exercise-db export and its images are intentionally not stored in this repository. Clone or download it separately, then run the profile-guarded importer explicitly. A normal `local`, `test`, or production startup never imports catalogue data.
+
+PowerShell:
+
+```powershell
+$env:FITNESS_EXERCISE_SEED_SOURCE = 'C:\datasets\free-exercise-db\dist\exercises.json'
+$env:FITNESS_EXERCISE_SEED_IMAGE_BASE = 'C:\datasets\free-exercise-db\exercises'
+.\gradlew.bat bootRun --args='--spring.profiles.active=local,exercise-seed'
+```
+
+macOS/Linux:
+
+```shell
+FITNESS_EXERCISE_SEED_SOURCE=/opt/datasets/free-exercise-db/dist/exercises.json \
+FITNESS_EXERCISE_SEED_IMAGE_BASE=/opt/datasets/free-exercise-db/exercises \
+./gradlew bootRun --args='--spring.profiles.active=local,exercise-seed'
+```
+
+The source and image base may also be HTTP(S) URIs; no external API client or video service is used. The importer validates the complete JSON mapping before writes, rejects every unmapped reference value with a row report, sends images through `ExerciseMediaPort`, and keys rows by the dataset's stable `id`. A successful second run produces the same catalogue row count. Stop the application after the completion report is printed.
+
 ## Tests and build
 
 Run the complete verification suite:
@@ -123,7 +147,7 @@ Run the complete verification suite:
 ./gradlew check
 ```
 
-`check` runs unit/web tests, Spring Modulith boundary verification, and the separate `integrationTest` suite. Integration tests require Docker and use disposable PostgreSQL and Keycloak containers; they do not use local named volumes.
+`check` runs unit/web tests, Spring Modulith boundary verification, seed parsing/idempotency checks, and the separate `integrationTest` suite. Integration tests require Docker and use disposable PostgreSQL and Keycloak containers; they verify exercise migrations, private-catalogue isolation, translation fallback, and repeatable seed import without using local named volumes.
 
 To build without starting local Compose services, use `build` or explicitly select a non-local profile. Only `bootRun` defaults to `local`.
 
@@ -160,5 +184,6 @@ After changing imported realm JSON, use the destructive reset if the realm must 
 
 - CORS defaults to `http://localhost:5173`; set `FITNESS_CORS_ALLOWED_ORIGINS` to a comma-separated allowlist when needed.
 - JWTs must have issuer `http://localhost:8180/realms/fitness` and audience `fitness-api` unless the corresponding environment variables are overridden.
-- SeaweedFS is local S3-compatible infrastructure only. Step 1 deliberately has no S3 SDK dependency and no production photo adapter.
+- SeaweedFS is local S3-compatible infrastructure only. Steps 1–2 deliberately have no S3 SDK dependency and no production media adapter.
 - Product sources are preserved under `docs/`. Implementation clarifications and deviations are recorded in `docs/41-step-0-1-decisions.md`.
+- Step 2 implementation choices and documentation ambiguities are recorded in `docs/42-step-2-decisions.md`.

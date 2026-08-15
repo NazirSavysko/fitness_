@@ -20,6 +20,7 @@ import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
@@ -189,6 +190,18 @@ public class GlobalExceptionHandler {
     ResponseEntity<ProblemDetail> responseStatus(ResponseStatusException exception, HttpServletRequest request) {
         HttpStatus status = status(exception.getStatusCode());
         return response(status, ErrorCode.REQUEST_FAILED, status.getReasonPhrase(), request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<ProblemDetail> accessDenied(
+            AccessDeniedException exception,
+            HttpServletRequest request) {
+        return response(
+                HttpStatus.FORBIDDEN,
+                ErrorCode.ACCESS_DENIED,
+                "You do not have permission to perform this operation.",
+                request
+        );
     }
 
     @ExceptionHandler(Exception.class)

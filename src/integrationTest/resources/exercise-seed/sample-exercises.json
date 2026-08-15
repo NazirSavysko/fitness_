@@ -1,0 +1,29 @@
+[
+  {
+    "id": "fixture-push-up",
+    "name": "  Push   Up  ",
+    "level": "beginner",
+    "mechanic": "compound",
+    "equipment": "body only",
+    "primaryMuscles": ["chest"],
+    "secondaryMuscles": ["triceps", "shoulders"],
+    "instructions": [
+      "Place your hands below your shoulders.",
+      "Lower under control and press back up."
+    ],
+    "category": "strength",
+    "images": ["fixture-push-up/0.jpg"]
+  },
+  {
+    "id": "fixture-plank",
+    "name": "Plank",
+    "level": "intermediate",
+    "mechanic": "isolation",
+    "equipment": null,
+    "primaryMuscles": ["abdominals"],
+    "secondaryMuscles": [],
+    "instructions": ["Hold a straight line from shoulders to heels."],
+    "category": "strength",
+    "images": ["fixture-plank/0.jpg"]
+  }
+]
