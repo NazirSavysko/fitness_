@@ -17,7 +17,7 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 20s
   datasource:
-    url: ${FITNESS_DB_URL:jdbc:postgresql://127.0.0.1:5432/fitness?currentSchema=platform_data,auth_data,user_data,exercise_data,public}
+    url: ${FITNESS_DB_URL:jdbc:postgresql://127.0.0.1:5432/fitness?currentSchema=platform_data,auth_data,user_data,exercise_data,plan_data,public}
     username: ${FITNESS_DB_USER:fitness}
     password: ${FITNESS_DB_PASSWORD:fitness_dev_only_change_me}
     hikari:
@@ -41,7 +41,7 @@ spring:
     locations: classpath:db/migration/__root
     create-schemas: true
     default-schema: platform_data
-    schemas: platform_data,auth_data,user_data,exercise_data
+    schemas: platform_data,auth_data,user_data,exercise_data,plan_data
     clean-disabled: true
   docker:
     compose:

@@ -42,25 +42,31 @@ class PostgreSqlMigrationIntegrationTest {
                 "flyway_schema_history_exercise", "classpath:db/migration/exercise", true);
         MigrateResult exerciseResult = exerciseFlyway.migrate();
 
+        Flyway planFlyway = flyway("flyway_schema_history_plan", "classpath:db/migration/plan", true);
+        MigrateResult planResult = planFlyway.migrate();
+
         assertThat(rootResult.success).isTrue();
-        assertThat(rootResult.migrationsExecuted).isEqualTo(3);
+        assertThat(rootResult.migrationsExecuted).isEqualTo(4);
         assertThat(authResult.success).isTrue();
         assertThat(authResult.migrationsExecuted).isEqualTo(1);
         assertThat(userResult.success).isTrue();
         assertThat(userResult.migrationsExecuted).isEqualTo(2);
         assertThat(exerciseResult.success).isTrue();
         assertThat(exerciseResult.migrationsExecuted).isEqualTo(2);
+        assertThat(planResult.success).isTrue();
+        assertThat(planResult.migrationsExecuted).isEqualTo(1);
 
         try (Connection connection = connection()) {
             assertThat(schemas(connection))
-                    .contains("platform_data", "auth_data", "user_data", "exercise_data");
+                    .contains("platform_data", "auth_data", "user_data", "exercise_data", "plan_data");
             assertThat(tables(connection, "platform_data"))
                     .contains(
                             "event_publication",
                             "flyway_schema_history",
                             "flyway_schema_history_auth",
                             "flyway_schema_history_user",
-                            "flyway_schema_history_exercise");
+                            "flyway_schema_history_exercise",
+                            "flyway_schema_history_plan");
             assertThat(tables(connection, "auth_data")).containsExactlyInAnyOrder(
                     "auth_account",
                     "auth_account_role",
@@ -138,15 +144,18 @@ class PostgreSqlMigrationIntegrationTest {
             assertThat(queryInt(connection,
                     "SELECT count(*) FROM user_data.trainer_specialization_catalog WHERE active"))
                     .isEqualTo(5);
-            assertThat(queryInt(connection,
-                    "SELECT count(*) FROM platform_data.flyway_schema_history WHERE success"))
-                    .isEqualTo(2);
-            assertThat(queryInt(connection,
-                    "SELECT count(*) FROM platform_data.flyway_schema_history_user WHERE success"))
-                    .isEqualTo(3);
-            assertThat(queryInt(connection,
-                    "SELECT count(*) FROM platform_data.flyway_schema_history_exercise WHERE success"))
-                    .isEqualTo(3);
+            // Versions rather than row counts: a history table also holds a baseline row and, for
+            // the root instance, a schema-creation row, neither of which is a migration.
+            assertThat(appliedVersions(connection, "flyway_schema_history"))
+                    .containsExactlyInAnyOrder("1", "2", "3", "4");
+            assertThat(appliedVersions(connection, "flyway_schema_history_auth"))
+                    .containsExactlyInAnyOrder("0", "1");
+            assertThat(appliedVersions(connection, "flyway_schema_history_user"))
+                    .containsExactlyInAnyOrder("0", "1", "2");
+            assertThat(appliedVersions(connection, "flyway_schema_history_exercise"))
+                    .containsExactlyInAnyOrder("0", "1", "2");
+            assertThat(appliedVersions(connection, "flyway_schema_history_plan"))
+                    .containsExactlyInAnyOrder("0", "1");
             assertThat(queryInt(connection,
                     "SELECT count(*) FROM exercise_data.muscle_group WHERE active"))
                     .isEqualTo(10);
@@ -157,14 +166,101 @@ class PostgreSqlMigrationIntegrationTest {
                     "SELECT count(*) FROM pg_catalog.pg_extension WHERE extname = 'pg_trgm'"))
                     .isEqualTo(1);
 
+            assertThat(tables(connection, "plan_data")).containsExactlyInAnyOrder(
+                    "training_plan",
+                    "plan_day",
+                    "plan_block",
+                    "plan_block_exercise",
+                    "plan_exercise_alternative",
+                    "plan_set",
+                    "plan_set_step"
+            );
+            assertThat(indexes(connection, "plan_data")).contains(
+                    "training_plan_one_active_idx",
+                    "training_plan_owner_idx",
+                    "training_plan_author_template_idx",
+                    "plan_day_plan_idx",
+                    "plan_block_day_idx",
+                    "plan_block_exercise_block_idx",
+                    "plan_block_exercise_catalogue_idx",
+                    "plan_exercise_alternative_catalogue_idx",
+                    "plan_set_exercise_idx",
+                    "plan_set_step_set_idx"
+            );
+
             verifyUserAggregateCascade(connection);
             verifyExerciseConstraints(connection);
+            verifyPlanConstraints(connection);
         }
 
         assertThat(rootFlyway.migrate().migrationsExecuted).isZero();
         assertThat(authFlyway.migrate().migrationsExecuted).isZero();
         assertThat(userFlyway.migrate().migrationsExecuted).isZero();
         assertThat(exerciseFlyway.migrate().migrationsExecuted).isZero();
+        assertThat(planFlyway.migrate().migrationsExecuted).isZero();
+    }
+
+    /**
+     * The block level exists for every exercise, the tree cascades from the programme, and the
+     * same exercise cannot appear twice inside one block (docs/05 §5.5, docs/06 §6.2).
+     */
+    private static void verifyPlanConstraints(Connection connection) throws SQLException {
+        UUID planId = UUID.fromString("70000000-0000-4000-8000-000000000001");
+        UUID dayId = UUID.fromString("70000000-0000-4000-8000-000000000002");
+        UUID blockId = UUID.fromString("70000000-0000-4000-8000-000000000003");
+        UUID blockExerciseId = UUID.fromString("70000000-0000-4000-8000-000000000004");
+        UUID setId = UUID.fromString("70000000-0000-4000-8000-000000000005");
+        UUID stepId = UUID.fromString("70000000-0000-4000-8000-000000000006");
+        UUID exerciseId = UUID.fromString("dddddddd-dddd-7ddd-8ddd-dddddddddddd");
+        UUID ownerId = UUID.fromString("eeeeeeee-1111-4111-8111-111111111111");
+
+        execute(connection, "INSERT INTO plan_data.training_plan "
+                + "(id, owner_user_id, author_user_id, name, kind, status) VALUES ('"
+                + planId + "', '" + ownerId + "', '" + ownerId + "', 'Migration fixture', 'PERSONAL', 'DRAFT')");
+        execute(connection, "INSERT INTO plan_data.plan_day (id, plan_id, name, order_index) VALUES ('"
+                + dayId + "', '" + planId + "', 'Day A', 0)");
+        execute(connection, "INSERT INTO plan_data.plan_block "
+                + "(id, plan_day_id, type, order_index, rounds, rest_after_round_sec) VALUES ('"
+                + blockId + "', '" + dayId + "', 'SINGLE', 0, 3, 120)");
+        execute(connection, "INSERT INTO plan_data.plan_block_exercise "
+                + "(id, plan_block_id, exercise_id, order_index, target_reps_min, target_reps_max) VALUES ('"
+                + blockExerciseId + "', '" + blockId + "', '" + exerciseId + "', 0, 8, 10)");
+        execute(connection, "INSERT INTO plan_data.plan_set "
+                + "(id, plan_block_exercise_id, order_index, purpose, technique) VALUES ('"
+                + setId + "', '" + blockExerciseId + "', 0, 'WORKING', 'NORMAL')");
+        execute(connection, "INSERT INTO plan_data.plan_set_step "
+                + "(id, plan_set_id, order_index, weight_kg, reps) VALUES ('"
+                + stepId + "', '" + setId + "', 0, 80.00, 10)");
+
+        assertThatThrownBy(() -> execute(connection, "INSERT INTO plan_data.plan_block_exercise "
+                + "(id, plan_block_id, exercise_id, order_index, target_reps_min, target_reps_max) VALUES ('"
+                + UUID.randomUUID() + "', '" + blockId + "', '" + exerciseId + "', 1, 8, 10)"))
+                .isInstanceOf(SQLException.class);
+        assertThatThrownBy(() -> execute(connection, "INSERT INTO plan_data.plan_block "
+                + "(id, plan_day_id, type, order_index, rounds, rest_after_round_sec, rest_inside_round_sec) "
+                + "VALUES ('" + UUID.randomUUID() + "', '" + dayId + "', 'SUPERSET', 1, 3, 120, 15)"))
+                .isInstanceOf(SQLException.class);
+        assertThatThrownBy(() -> execute(connection, "INSERT INTO plan_data.plan_block "
+                + "(id, plan_day_id, type, order_index, rounds, rest_after_round_sec) "
+                + "VALUES ('" + UUID.randomUUID() + "', '" + dayId + "', 'SINGLE', 2, 21, 120)"))
+                .isInstanceOf(SQLException.class);
+
+        try (PreparedStatement delete = connection.prepareStatement(
+                "DELETE FROM plan_data.training_plan WHERE id = ?")) {
+            delete.setObject(1, planId);
+            assertThat(delete.executeUpdate()).isEqualTo(1);
+        }
+        assertThat(queryInt(connection, "SELECT count(*) FROM plan_data.plan_day")).isZero();
+        assertThat(queryInt(connection, "SELECT count(*) FROM plan_data.plan_block")).isZero();
+        assertThat(queryInt(connection, "SELECT count(*) FROM plan_data.plan_block_exercise")).isZero();
+        assertThat(queryInt(connection, "SELECT count(*) FROM plan_data.plan_set")).isZero();
+        assertThat(queryInt(connection, "SELECT count(*) FROM plan_data.plan_set_step")).isZero();
+    }
+
+    private static Set<String> appliedVersions(Connection connection, String historyTable) throws SQLException {
+        return queryStrings(connection,
+                "SELECT version FROM platform_data." + historyTable
+                        + " WHERE success AND version IS NOT NULL");
     }
 
     private static Flyway flyway(String historyTable, String location, boolean baseline) {
@@ -172,7 +268,7 @@ class PostgreSqlMigrationIntegrationTest {
                 .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .locations(location)
                 .defaultSchema("platform_data")
-                .schemas("platform_data", "user_data", "exercise_data")
+                .schemas("platform_data", "user_data", "exercise_data", "plan_data")
                 .table(historyTable)
                 .cleanDisabled(true);
         if (baseline) {
@@ -191,7 +287,7 @@ class PostgreSqlMigrationIntegrationTest {
     private static Set<String> schemas(Connection connection) throws SQLException {
         return queryStrings(connection,
                 "SELECT schema_name FROM information_schema.schemata "
-                        + "WHERE schema_name IN ('platform_data', 'user_data', 'exercise_data')");
+                        + "WHERE schema_name IN ('platform_data', 'user_data', 'exercise_data', 'plan_data')");
     }
 
     private static Set<String> tables(Connection connection, String schema) throws SQLException {

@@ -4,8 +4,18 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitness.exercise.api.ExerciseFacade;
 import com.fitness.exercise.api.ExerciseSummary;
+import com.fitness.plan.api.PlanBlockSnapshot;
+import com.fitness.plan.api.PlanDaySnapshot;
+import com.fitness.plan.api.PlanDaySummary;
+import com.fitness.plan.api.PlanExerciseSnapshot;
+import com.fitness.plan.api.PlanFacade;
+import com.fitness.plan.api.PlanSetSnapshot;
+import com.fitness.plan.api.PlanStepSnapshot;
+import jakarta.persistence.Entity;
+import java.lang.reflect.Field;
 import java.lang.reflect.Method;
 import java.util.Collection;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
@@ -26,7 +36,7 @@ class ArchitectureTest {
             assertThat(modules.stream()
                     .map(module -> module.getIdentifier().toString())
                     .collect(java.util.stream.Collectors.toSet()))
-                    .isEqualTo(Set.of("auth", "exercise", "shared", "user"));
+                    .isEqualTo(Set.of("auth", "exercise", "plan", "shared", "user"));
             modules.verify();
         } finally {
             if (previous == null) {
@@ -59,5 +69,39 @@ class ArchitectureTest {
         assertThat(isUsableBy.getReturnType()).isEqualTo(boolean.class);
         assertThat(isUsableBy.getParameterTypes()).containsExactly(UUID.class, UUID.class);
         assertThat(ExerciseSummary.class.isRecord()).isTrue();
+    }
+
+    /**
+     * The day snapshot is the contract {@code workout} will be built against, so its shape is
+     * pinned here: plain records all the way down, no entity and no lazy reference anywhere.
+     */
+    @Test
+    void planFacadeExposesThreeMethodsAndASnapshotOfPlainRecords() throws Exception {
+        assertThat(PlanFacade.class.getDeclaredMethods())
+                .extracting(Method::getName)
+                .containsExactlyInAnyOrder("findActivePlanId", "listDaysOfActivePlan", "getDaySnapshot");
+
+        Method snapshot = PlanFacade.class.getDeclaredMethod("getDaySnapshot", UUID.class, UUID.class);
+        assertThat(snapshot.getGenericReturnType().getTypeName())
+                .isEqualTo("java.util.Optional<com.fitness.plan.api.PlanDaySnapshot>");
+
+        for (Class<?> type : List.of(
+                PlanDaySnapshot.class,
+                PlanBlockSnapshot.class,
+                PlanExerciseSnapshot.class,
+                PlanSetSnapshot.class,
+                PlanStepSnapshot.class,
+                PlanDaySummary.class)) {
+            assertThat(type.isRecord()).as("%s is a record", type.getSimpleName()).isTrue();
+            for (Field field : type.getDeclaredFields()) {
+                assertThat(field.getType().getAnnotation(Entity.class))
+                        .as("%s.%s must not be an entity", type.getSimpleName(), field.getName())
+                        .isNull();
+                assertThat(field.getType().getName())
+                        .as("%s.%s must not reach into the internals of the module",
+                                type.getSimpleName(), field.getName())
+                        .doesNotContain(".internal.");
+            }
+        }
     }
 }

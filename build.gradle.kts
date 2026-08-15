@@ -61,9 +61,10 @@ dependencies {
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 
+// A source set already owns src/<name>/java and src/<name>/resources by convention. Naming them
+// again registers each directory twice, which made processIntegrationTestResources fail on every
+// file it found there.
 val integrationTest by sourceSets.creating {
-    java.srcDir("src/integrationTest/java")
-    resources.srcDir("src/integrationTest/resources")
     compileClasspath += sourceSets.main.get().output
     runtimeClasspath += output + compileClasspath
 }
