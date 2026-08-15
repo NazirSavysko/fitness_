@@ -45,8 +45,14 @@ class PostgreSqlMigrationIntegrationTest {
         Flyway planFlyway = flyway("flyway_schema_history_plan", "classpath:db/migration/plan", true);
         MigrateResult planResult = planFlyway.migrate();
 
+        Flyway workoutFlyway = flyway(
+                "flyway_schema_history_workout", "classpath:db/migration/workout", true);
+        MigrateResult workoutResult = workoutFlyway.migrate();
+
         assertThat(rootResult.success).isTrue();
-        assertThat(rootResult.migrationsExecuted).isEqualTo(4);
+        assertThat(rootResult.migrationsExecuted).isEqualTo(5);
+        assertThat(workoutResult.success).isTrue();
+        assertThat(workoutResult.migrationsExecuted).isEqualTo(1);
         assertThat(authResult.success).isTrue();
         assertThat(authResult.migrationsExecuted).isEqualTo(1);
         assertThat(userResult.success).isTrue();
@@ -57,8 +63,9 @@ class PostgreSqlMigrationIntegrationTest {
         assertThat(planResult.migrationsExecuted).isEqualTo(1);
 
         try (Connection connection = connection()) {
-            assertThat(schemas(connection))
-                    .contains("platform_data", "auth_data", "user_data", "exercise_data", "plan_data");
+            assertThat(schemas(connection)).contains(
+                    "platform_data", "auth_data", "user_data", "exercise_data", "plan_data",
+                    "workout_data");
             assertThat(tables(connection, "platform_data"))
                     .contains(
                             "event_publication",
@@ -66,7 +73,8 @@ class PostgreSqlMigrationIntegrationTest {
                             "flyway_schema_history_auth",
                             "flyway_schema_history_user",
                             "flyway_schema_history_exercise",
-                            "flyway_schema_history_plan");
+                            "flyway_schema_history_plan",
+                            "flyway_schema_history_workout");
             assertThat(tables(connection, "auth_data")).containsExactlyInAnyOrder(
                     "auth_account",
                     "auth_account_role",
@@ -147,7 +155,9 @@ class PostgreSqlMigrationIntegrationTest {
             // Versions rather than row counts: a history table also holds a baseline row and, for
             // the root instance, a schema-creation row, neither of which is a migration.
             assertThat(appliedVersions(connection, "flyway_schema_history"))
-                    .containsExactlyInAnyOrder("1", "2", "3", "4");
+                    .containsExactlyInAnyOrder("1", "2", "3", "4", "5");
+            assertThat(appliedVersions(connection, "flyway_schema_history_workout"))
+                    .containsExactlyInAnyOrder("0", "1");
             assertThat(appliedVersions(connection, "flyway_schema_history_auth"))
                     .containsExactlyInAnyOrder("0", "1");
             assertThat(appliedVersions(connection, "flyway_schema_history_user"))
@@ -188,9 +198,31 @@ class PostgreSqlMigrationIntegrationTest {
                     "plan_set_step_set_idx"
             );
 
+            assertThat(tables(connection, "workout_data")).containsExactlyInAnyOrder(
+                    "workout_session",
+                    "workout_block",
+                    "workout_exercise",
+                    "workout_set",
+                    "workout_set_step",
+                    "workout_video",
+                    "personal_record"
+            );
+            // docs/23 §23.10: every index it lists must exist.
+            assertThat(indexes(connection, "workout_data")).contains(
+                    "workout_session_history_idx",
+                    "workout_session_in_progress_idx",
+                    "workout_session_date_idx",
+                    "workout_exercise_progress_idx",
+                    "workout_set_order_idx",
+                    "workout_set_step_set_idx",
+                    "workout_video_set_idx",
+                    "personal_record_unique_idx"
+            );
+
             verifyUserAggregateCascade(connection);
             verifyExerciseConstraints(connection);
             verifyPlanConstraints(connection);
+            verifyWorkoutConstraints(connection);
         }
 
         assertThat(rootFlyway.migrate().migrationsExecuted).isZero();
@@ -198,6 +230,67 @@ class PostgreSqlMigrationIntegrationTest {
         assertThat(userFlyway.migrate().migrationsExecuted).isZero();
         assertThat(exerciseFlyway.migrate().migrationsExecuted).isZero();
         assertThat(planFlyway.migrate().migrationsExecuted).isZero();
+        assertThat(workoutFlyway.migrate().migrationsExecuted).isZero();
+    }
+
+    /**
+     * The session tree cascades from the session, only one session may be running per person, and
+     * a finished session always carries an end time (docs/07 §7.2, docs/14 §14.4).
+     */
+    private static void verifyWorkoutConstraints(Connection connection) throws SQLException {
+        UUID sessionId = UUID.fromString("80000000-0000-4000-8000-000000000001");
+        UUID blockId = UUID.fromString("80000000-0000-4000-8000-000000000002");
+        UUID exerciseRowId = UUID.fromString("80000000-0000-4000-8000-000000000003");
+        UUID setId = UUID.fromString("80000000-0000-4000-8000-000000000004");
+        UUID stepId = UUID.fromString("80000000-0000-4000-8000-000000000005");
+        UUID userId = UUID.fromString("eeeeeeee-2222-4222-8222-222222222222");
+        UUID catalogueId = UUID.fromString("dddddddd-dddd-7ddd-8ddd-dddddddddddd");
+
+        execute(connection, "INSERT INTO workout_data.workout_session "
+                + "(id, user_id, day_name, status, started_at, user_timezone, workout_date) VALUES ('"
+                + sessionId + "', '" + userId + "', 'Day A', 'IN_PROGRESS', CURRENT_TIMESTAMP, "
+                + "'Europe/Kyiv', CURRENT_DATE)");
+        execute(connection, "INSERT INTO workout_data.workout_block "
+                + "(id, session_id, type, order_index, planned_rounds, rest_after_round_sec) VALUES ('"
+                + blockId + "', '" + sessionId + "', 'SINGLE', 0, 3, 120)");
+        execute(connection, "INSERT INTO workout_data.workout_exercise "
+                + "(id, workout_block_id, exercise_id, exercise_name, measurement_type, order_index) "
+                + "VALUES ('" + exerciseRowId + "', '" + blockId + "', '" + catalogueId
+                + "', 'Bench press', 'WEIGHT_REPS', 0)");
+        execute(connection, "INSERT INTO workout_data.workout_set "
+                + "(id, workout_exercise_id, set_number, round_number, purpose, technique) VALUES ('"
+                + setId + "', '" + exerciseRowId + "', 1, 1, 'WORKING', 'NORMAL')");
+        execute(connection, "INSERT INTO workout_data.workout_set_step "
+                + "(id, workout_set_id, step_number, weight_kg, reps) VALUES ('"
+                + stepId + "', '" + setId + "', 1, 80.00, 10)");
+
+        // Only one session may be running for one person.
+        assertThatThrownBy(() -> execute(connection, "INSERT INTO workout_data.workout_session "
+                + "(id, user_id, day_name, status, started_at, user_timezone, workout_date) VALUES ('"
+                + UUID.randomUUID() + "', '" + userId + "', 'Day B', 'IN_PROGRESS', CURRENT_TIMESTAMP, "
+                + "'Europe/Kyiv', CURRENT_DATE)"))
+                .isInstanceOf(SQLException.class);
+        // A session that is over always carries an end time.
+        assertThatThrownBy(() -> execute(connection, "INSERT INTO workout_data.workout_session "
+                + "(id, user_id, day_name, status, started_at, user_timezone, workout_date) VALUES ('"
+                + UUID.randomUUID() + "', '" + UUID.randomUUID() + "', 'Day C', 'COMPLETED', "
+                + "CURRENT_TIMESTAMP, 'Europe/Kyiv', CURRENT_DATE)"))
+                .isInstanceOf(SQLException.class);
+        // docs/06 §6.8: at most five steps in one set.
+        assertThatThrownBy(() -> execute(connection, "INSERT INTO workout_data.workout_set_step "
+                + "(id, workout_set_id, step_number, weight_kg, reps) VALUES ('"
+                + UUID.randomUUID() + "', '" + setId + "', 6, 60.00, 5)"))
+                .isInstanceOf(SQLException.class);
+
+        try (PreparedStatement delete = connection.prepareStatement(
+                "DELETE FROM workout_data.workout_session WHERE id = ?")) {
+            delete.setObject(1, sessionId);
+            assertThat(delete.executeUpdate()).isEqualTo(1);
+        }
+        assertThat(queryInt(connection, "SELECT count(*) FROM workout_data.workout_block")).isZero();
+        assertThat(queryInt(connection, "SELECT count(*) FROM workout_data.workout_exercise")).isZero();
+        assertThat(queryInt(connection, "SELECT count(*) FROM workout_data.workout_set")).isZero();
+        assertThat(queryInt(connection, "SELECT count(*) FROM workout_data.workout_set_step")).isZero();
     }
 
     /**
@@ -268,7 +361,7 @@ class PostgreSqlMigrationIntegrationTest {
                 .dataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword())
                 .locations(location)
                 .defaultSchema("platform_data")
-                .schemas("platform_data", "user_data", "exercise_data", "plan_data")
+                .schemas("platform_data", "user_data", "exercise_data", "plan_data", "workout_data")
                 .table(historyTable)
                 .cleanDisabled(true);
         if (baseline) {
@@ -287,7 +380,8 @@ class PostgreSqlMigrationIntegrationTest {
     private static Set<String> schemas(Connection connection) throws SQLException {
         return queryStrings(connection,
                 "SELECT schema_name FROM information_schema.schemata "
-                        + "WHERE schema_name IN ('platform_data', 'user_data', 'exercise_data', 'plan_data')");
+                        + "WHERE schema_name IN "
+                        + "('platform_data', 'user_data', 'exercise_data', 'plan_data', 'workout_data')");
     }
 
     private static Set<String> tables(Connection connection, String schema) throws SQLException {

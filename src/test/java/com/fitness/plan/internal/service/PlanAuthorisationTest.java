@@ -177,15 +177,11 @@ class PlanAuthorisationTest {
     }
 
     @Test
-    void temporaryPortsLeaveEverybodyInChargeOfTheirOwnProgrammes() {
+    void theCoachingStandInLeavesEverybodyInChargeOfTheirOwnProgrammes() {
         CoachingPort temporaryCoaching = new com.fitness.plan.spi.temporary.TemporaryCoachingAdapter();
-        WorkoutStatusPort temporaryWorkouts =
-                new com.fitness.plan.spi.temporary.TemporaryWorkoutStatusAdapter();
 
         assertThat(temporaryCoaching.hasActiveTrainer(OWNER)).isFalse();
         assertThat(temporaryCoaching.isActiveTrainerOf(TRAINER, OWNER)).isFalse();
-        assertThat(temporaryWorkouts.isDayInProgress(UUID.randomUUID())).isFalse();
-        assertThat(temporaryWorkouts.hasAnyWorkout(UUID.randomUUID())).isFalse();
     }
 
     private static TrainingPlan plan(UUID ownerUserId, UUID authorUserId, PlanKind kind) {
