@@ -35,8 +35,8 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
         classes = FitnessApplication.class,
         webEnvironment = SpringBootTest.WebEnvironment.MOCK,
         properties = {
-                "spring.security.oauth2.resourceserver.jwt.issuer-uri=https://issuer.integration.test",
-                "spring.security.oauth2.resourceserver.jwt.jwk-set-uri=http://127.0.0.1:9/unused-jwks"
+                "app.auth.private-key-path=classpath:does-not-exist.pem",
+                "app.auth.public-key-path=classpath:does-not-exist.pem"
         }
 )
 @ActiveProfiles("test")

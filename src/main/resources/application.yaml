@@ -17,7 +17,7 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 20s
   datasource:
-    url: ${FITNESS_DB_URL:jdbc:postgresql://127.0.0.1:5432/fitness?currentSchema=platform_data,user_data,exercise_data,public}
+    url: ${FITNESS_DB_URL:jdbc:postgresql://127.0.0.1:5432/fitness?currentSchema=platform_data,auth_data,user_data,exercise_data,public}
     username: ${FITNESS_DB_USER:fitness}
     password: ${FITNESS_DB_PASSWORD:fitness_dev_only_change_me}
     hikari:
@@ -41,14 +41,8 @@ spring:
     locations: classpath:db/migration/__root
     create-schemas: true
     default-schema: platform_data
-    schemas: platform_data,user_data,exercise_data
+    schemas: platform_data,auth_data,user_data,exercise_data
     clean-disabled: true
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${FITNESS_JWT_ISSUER:http://localhost:8180/realms/fitness}
-          audiences: ${FITNESS_JWT_AUDIENCE:fitness-api}
   docker:
     compose:
       enabled: false
@@ -93,3 +87,15 @@ fitness:
 logging:
   pattern:
     level: "%5p [requestId:%X{requestId:-}]"
+
+app:
+  auth:
+    issuer: fitness-app
+    audience: fitness-api
+    access-token-ttl: 15m
+    refresh-token-ttl: 30d
+    private-key-path: ${AUTH_PRIVATE_KEY_PATH:./keys/app-private.pem}
+    public-key-path: ${AUTH_PUBLIC_KEY_PATH:./keys/app-public.pem}
+    # Marks the email verified on registration. Refuses to start outside the
+    # development profiles; enabling it in production is a full authentication bypass.
+    dev-auto-verify-email: false

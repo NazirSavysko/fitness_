@@ -44,74 +44,48 @@ The checked-in credentials are development-only. Do not reuse them outside a loc
 
    - application health: <http://localhost:8080/actuator/health>
    - OpenAPI UI: <http://localhost:8080/swagger-ui.html>
-   - Keycloak realm: <http://localhost:8180/realms/fitness>
-   - Keycloak admin console: <http://localhost:8180/admin/>
+   - Mailpit UI: <http://localhost:8025>
    - SeaweedFS S3 endpoint: <http://localhost:8333>
    - SeaweedFS master UI: <http://localhost:9333>
 
-The first run downloads container images, initializes the `fitness` and `keycloak` databases, imports the realm, applies Flyway migrations, and creates the local `fitness-media` bucket. Subsequent starts retain data in named volumes.
+The first run downloads container images, initializes the `fitness` database, applies Flyway migrations, and creates the local `fitness-media` bucket. Subsequent starts retain data in named volumes.
 
-## Local identities
+## Generate the signing keys
 
-| Identity | Username | Realm roles | Password source |
-|---|---|---|---|
-| User | `user@fitness.local` | `USER` | `FITNESS_DEV_USER_PASSWORD` |
-| Trainer | `trainer@fitness.local` | `USER`, `TRAINER` | `FITNESS_DEV_TRAINER_PASSWORD` |
-| Keycloak administrator | value of `KEYCLOAK_ADMIN_USERNAME` | realm administration | `KEYCLOAK_ADMIN_PASSWORD` |
-
-Both application users are pre-verified. Newly self-registered accounts receive only `USER`; trainer onboarding is intentionally not part of this step.
-
-## Obtain a local access token
-
-The `fitness-cli` client has Direct Access Grants enabled only to make local and integration testing reproducible.
-
-PowerShell:
-
-```powershell
-$password = (Get-Content .env | Where-Object { $_ -like 'FITNESS_DEV_USER_PASSWORD=*' }) -replace '^FITNESS_DEV_USER_PASSWORD=', ''
-$tokenResponse = Invoke-RestMethod -Method Post `
-  -Uri 'http://localhost:8180/realms/fitness/protocol/openid-connect/token' `
-  -ContentType 'application/x-www-form-urlencoded' `
-  -Body @{
-    grant_type = 'password'
-    client_id  = 'fitness-cli'
-    username   = 'user@fitness.local'
-    password   = $password
-  }
-$headers = @{ Authorization = "Bearer $($tokenResponse.access_token)" }
-Invoke-RestMethod -Uri 'http://localhost:8080/api/v1/me' -Headers $headers
-```
-
-macOS/Linux with `curl` and `jq`:
+Access tokens are signed with RS256 by this application; there is no external identity provider. Generate the pair once before the first start. The `keys/` directory is ignored by git and a private key must never be committed.
 
 ```shell
-set -a
-. ./.env
-set +a
-TOKEN=$(curl --fail --silent --request POST \
-  'http://localhost:8180/realms/fitness/protocol/openid-connect/token' \
-  --data-urlencode grant_type=password \
-  --data-urlencode client_id=fitness-cli \
-  --data-urlencode username=user@fitness.local \
-  --data-urlencode password="$FITNESS_DEV_USER_PASSWORD" | jq -r .access_token)
-curl --fail --silent -H "Authorization: Bearer $TOKEN" \
-  http://localhost:8080/api/v1/me
+mkdir -p keys
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out keys/app-private.pem
+openssl rsa -in keys/app-private.pem -pubout -out keys/app-public.pem
 ```
 
-Swagger uses the browser client and Authorization Code + PKCE rather than the development password flow.
+Paths come from `app.auth.private-key-path` and `app.auth.public-key-path` (`AUTH_PRIVATE_KEY_PATH` and `AUTH_PUBLIC_KEY_PATH`). If the files are missing while the `local`, `dev` or `test` profile is active, the application generates a pair in memory and logs a warning: every token then becomes invalid at the next restart. Outside those profiles a missing key is a startup failure.
 
-## API conventions
+## Register and sign in
 
-- All application routes are below `/api/v1` and require a bearer token.
-- PATCH endpoints consume `application/merge-patch+json`.
-- Editable resources return an ETag; send it back in `If-Match` for PATCH, PUT, and DELETE.
-- API failures use RFC 9457 Problem Details with stable `code` and `requestId` extensions.
-- Collection endpoints use bounded cursor pagination and never expose Spring Data `Page` internals.
-- Times use ISO-8601 offsets; stored timestamps are UTC. Weight and height are stored as kg and cm regardless of display settings.
+Registration takes an email address and a password of at least twelve characters, and nothing else — the account always receives `USER`. Until the `notification` module exists, the verification and reset links are written to the application log under a framed banner; `app.auth.dev-auto-verify-email` can mark the address verified on registration, but only while a development profile is active.
 
-The main routes are `/api/v1/me`, `/api/v1/me/profile`, `/api/v1/me/settings`, `/api/v1/me/profile/photo`, `/api/v1/me/weight-measurements`, `/api/v1/me/trainer-profile`, `/api/v1/trainers/{id}`, and `/api/v1/trainer-specializations`.
+```shell
+curl --fail --silent --request POST http://localhost:8080/api/v1/auth/register \
+  --header 'Content-Type: application/json' \
+  --data '{"email":"member@example.test","password":"correct horse battery staple"}'
 
-Exercise catalogue routes are grouped under `/api/v1/exercises`: paginated search and card reads, personal create/update/hide/restore/delete, and `/{exerciseId}/favorite`. Reference lists are `/api/v1/exercise-muscle-groups` and `/api/v1/exercise-equipment`; a user's moderation history is `/api/v1/me/exercise-submissions`. Administrator-only reference and review operations are under `/api/v1/admin`.
+TOKEN=$(curl --fail --silent --request POST http://localhost:8080/api/v1/auth/login \
+  --header 'Content-Type: application/json' \
+  --cookie-jar cookies.txt \
+  --data '{"email":"member@example.test","password":"correct horse battery staple"}' | jq -r .accessToken)
+
+curl --fail --silent -H "Authorization: Bearer $TOKEN" http://localhost:8080/api/v1/me
+
+# Rotate the pair. The refresh token lives only in the HttpOnly cookie.
+curl --fail --silent --request POST http://localhost:8080/api/v1/auth/refresh \
+  --cookie cookies.txt --cookie-jar cookies.txt | jq -r .accessToken
+```
+
+In Swagger UI, press **Authorize** and paste the `accessToken` value.
+
+Access tokens last fifteen minutes and cannot be revoked; refresh tokens last thirty days, are stored only as a SHA-256 hash and are rotated on every use. Presenting a refresh token twice revokes the whole session, so if a client ever sees an unexpected 401 after a refresh, that is the theft detection firing rather than a bug.
 
 ## Import the exercise starter catalogue
 
@@ -147,7 +121,7 @@ Run the complete verification suite:
 ./gradlew check
 ```
 
-`check` runs unit/web tests, Spring Modulith boundary verification, seed parsing/idempotency checks, and the separate `integrationTest` suite. Integration tests require Docker and use disposable PostgreSQL and Keycloak containers; they verify exercise migrations, private-catalogue isolation, translation fallback, and repeatable seed import without using local named volumes.
+`check` runs unit/web tests, Spring Modulith boundary verification, the authentication security suite (token tampering, expiry, foreign keys, audience and issuer, refresh rotation and replay, lockout, one-time links), seed parsing/idempotency checks, and the separate `integrationTest` suite. Integration tests require Docker and use a disposable PostgreSQL container; they verify migrations, private-catalogue isolation, translation fallback, and repeatable seed import without using local named volumes.
 
 To build without starting local Compose services, use `build` or explicitly select a non-local profile. Only `bootRun` defaults to `local`.
 
@@ -163,7 +137,6 @@ Check it:
 
 ```shell
 docker compose ps
-docker compose logs keycloak
 ```
 
 Stop containers while retaining data:
@@ -172,18 +145,17 @@ Stop containers while retaining data:
 docker compose stop
 ```
 
-The following command is destructive: it removes both named volumes, including all local application, Keycloak, and object-store data.
+The following command is destructive: it removes both named volumes, including all local application and object-store data.
 
 ```shell
 docker compose down --volumes
 ```
 
-After changing imported realm JSON, use the destructive reset if the realm must be re-imported; Keycloak does not overwrite an existing realm during ordinary restart.
 
 ## Configuration notes
 
 - CORS defaults to `http://localhost:5173`; set `FITNESS_CORS_ALLOWED_ORIGINS` to a comma-separated allowlist when needed.
-- JWTs must have issuer `http://localhost:8180/realms/fitness` and audience `fitness-api` unless the corresponding environment variables are overridden.
+- Access tokens are RS256, issued and verified by this application. They must carry issuer `fitness-app` and audience `fitness-api` unless `app.auth.issuer` and `app.auth.audience` are overridden.
 - SeaweedFS is local S3-compatible infrastructure only. Steps 1–2 deliberately have no S3 SDK dependency and no production media adapter.
 - Product sources are preserved under `docs/`. Implementation clarifications and deviations are recorded in `docs/41-step-0-1-decisions.md`.
 - Step 2 implementation choices and documentation ambiguities are recorded in `docs/42-step-2-decisions.md`.

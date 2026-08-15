@@ -39,3 +39,6 @@ out/
 
 ### VS Code ###
 .vscode/
+
+# Signing keys are generated locally and never committed.
+keys/

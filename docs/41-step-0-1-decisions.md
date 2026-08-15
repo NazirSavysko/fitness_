@@ -1,5 +1,11 @@
 # Step 0–1 implementation decisions
 
+> **Superseded in part.** Every decision below that concerns Keycloak was reversed:
+> authentication is now issued and verified by the application itself. See `docs/27-auth.md`
+> and `docs/44-auth-decisions.md`. The text is kept unchanged as a record of what was decided
+> at the time.
+
+
 **Status:** accepted for the Step 0–1 baseline  
 **Date:** 2026-08-14
 

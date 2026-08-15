@@ -21,7 +21,7 @@ public class SecurityConfiguration {
     @Bean
     SecurityFilterChain apiSecurityFilterChain(
             HttpSecurity http,
-            KeycloakJwtAuthenticationConverter jwtAuthenticationConverter,
+            AccessTokenAuthenticationConverter jwtAuthenticationConverter,
             ProblemAuthenticationEntryPoint authenticationEntryPoint,
             ProblemAccessDeniedHandler accessDeniedHandler) throws Exception {
         http
@@ -41,6 +41,17 @@ public class SecurityConfiguration {
                                 "/v3/api-docs/**",
                                 "/swagger-ui.html",
                                 "/swagger-ui/**").permitAll()
+                        // Anonymous entry points: everything a client needs before it holds a
+                        // token, plus the token-bearing-cookie flows. Nothing else is public.
+                        .requestMatchers(HttpMethod.POST,
+                                "/api/*/auth/register",
+                                "/api/*/auth/login",
+                                "/api/*/auth/refresh",
+                                "/api/*/auth/logout",
+                                "/api/*/auth/verify-email",
+                                "/api/*/auth/verify-email/resend",
+                                "/api/*/auth/password/forgot",
+                                "/api/*/auth/password/reset").permitAll()
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().denyAll())
                 .exceptionHandling(exceptions -> exceptions

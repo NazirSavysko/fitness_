@@ -21,6 +21,7 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.validation.BindException;
 import org.springframework.validation.FieldError;
 import org.springframework.validation.method.ParameterErrors;
@@ -200,6 +201,24 @@ public class GlobalExceptionHandler {
                 HttpStatus.FORBIDDEN,
                 ErrorCode.ACCESS_DENIED,
                 "You do not have permission to perform this operation.",
+                request
+        );
+    }
+
+    /**
+     * Every authentication failure looks the same from the outside: the same status, the same code
+     * and the same sentence, whether the address is unknown, the password is wrong or the attempt
+     * was rate limited. The cause is logged at debug and never returned.
+     */
+    @ExceptionHandler(BadCredentialsException.class)
+    ResponseEntity<ProblemDetail> badCredentials(
+            BadCredentialsException exception,
+            HttpServletRequest request) {
+        LOGGER.debug("Rejected an authentication attempt");
+        return response(
+                HttpStatus.UNAUTHORIZED,
+                ErrorCode.INVALID_CREDENTIALS,
+                "Invalid email address or password.",
                 request
         );
     }

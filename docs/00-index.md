@@ -97,9 +97,9 @@
 | Бэкенд | Java, Spring Boot |
 | База данных | PostgreSQL, одна база, схема на модуль |
 | Миграции | Flyway |
-| Авторизация | Keycloak |
+| Авторизация | Собственная, Spring Security (документ 27) |
 | Хранилище файлов | S3-совместимое (R2 / B2, локально MinIO) |
 | Фронтенд | React, PWA с офлайном |
-| Локальный запуск | docker-compose: postgres + keycloak + minio |
+| Локальный запуск | docker-compose: postgres + S3-хранилище + mailpit |
 
 Обоснование каждого выбора — документ 20, раздел 20.4.

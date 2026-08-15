@@ -24,7 +24,7 @@ import org.springframework.stereotype.Component;
 public class ModuleMigrationCallback implements Callback {
 
     /** Module migration folders under {@code classpath:db/migration}, applied in this order. */
-    public static final List<String> MODULES = List.of("user", "exercise");
+    public static final List<String> MODULES = List.of("auth", "user", "exercise");
 
     private static final String LOCATION_PREFIX = "classpath:db/migration/";
     private static final String HISTORY_TABLE_PREFIX = "flyway_schema_history_";

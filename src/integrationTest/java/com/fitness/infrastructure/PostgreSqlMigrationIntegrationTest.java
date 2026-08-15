@@ -32,6 +32,9 @@ class PostgreSqlMigrationIntegrationTest {
         Flyway rootFlyway = flyway("flyway_schema_history", "classpath:db/migration/__root", false);
         MigrateResult rootResult = rootFlyway.migrate();
 
+        Flyway authFlyway = flyway("flyway_schema_history_auth", "classpath:db/migration/auth", true);
+        MigrateResult authResult = authFlyway.migrate();
+
         Flyway userFlyway = flyway("flyway_schema_history_user", "classpath:db/migration/user", true);
         MigrateResult userResult = userFlyway.migrate();
 
@@ -40,20 +43,40 @@ class PostgreSqlMigrationIntegrationTest {
         MigrateResult exerciseResult = exerciseFlyway.migrate();
 
         assertThat(rootResult.success).isTrue();
-        assertThat(rootResult.migrationsExecuted).isEqualTo(2);
+        assertThat(rootResult.migrationsExecuted).isEqualTo(3);
+        assertThat(authResult.success).isTrue();
+        assertThat(authResult.migrationsExecuted).isEqualTo(1);
         assertThat(userResult.success).isTrue();
         assertThat(userResult.migrationsExecuted).isEqualTo(2);
         assertThat(exerciseResult.success).isTrue();
         assertThat(exerciseResult.migrationsExecuted).isEqualTo(2);
 
         try (Connection connection = connection()) {
-            assertThat(schemas(connection)).contains("platform_data", "user_data", "exercise_data");
+            assertThat(schemas(connection))
+                    .contains("platform_data", "auth_data", "user_data", "exercise_data");
             assertThat(tables(connection, "platform_data"))
                     .contains(
                             "event_publication",
                             "flyway_schema_history",
+                            "flyway_schema_history_auth",
                             "flyway_schema_history_user",
                             "flyway_schema_history_exercise");
+            assertThat(tables(connection, "auth_data")).containsExactlyInAnyOrder(
+                    "auth_account",
+                    "auth_account_role",
+                    "auth_session",
+                    "auth_refresh_token",
+                    "auth_one_time_token"
+            );
+            assertThat(indexes(connection, "auth_data")).contains(
+                    "auth_account_email_uk",
+                    "auth_session_active_account_idx",
+                    "auth_refresh_token_hash_idx",
+                    "auth_one_time_token_hash_idx"
+            );
+            assertThat(queryInt(connection,
+                    "SELECT count(*) FROM pg_catalog.pg_extension WHERE extname = 'citext'"))
+                    .isEqualTo(1);
             assertThat(tables(connection, "user_data")).containsExactlyInAnyOrder(
                     "trainer_link",
                     "trainer_profile",
@@ -139,6 +162,7 @@ class PostgreSqlMigrationIntegrationTest {
         }
 
         assertThat(rootFlyway.migrate().migrationsExecuted).isZero();
+        assertThat(authFlyway.migrate().migrationsExecuted).isZero();
         assertThat(userFlyway.migrate().migrationsExecuted).isZero();
         assertThat(exerciseFlyway.migrate().migrationsExecuted).isZero();
     }
