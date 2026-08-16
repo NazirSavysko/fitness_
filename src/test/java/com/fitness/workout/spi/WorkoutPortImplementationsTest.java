@@ -18,10 +18,19 @@ import org.springframework.core.type.filter.AssignableTypeFilter;
  */
 class WorkoutPortImplementationsTest {
 
+    /** {@code media} is the last module still waiting; {@code coaching} arrived and took its port. */
     @Test
-    void coachingAndMediaAreStillStandIns() {
-        assertStandIn(CoachingPort.class, "coaching");
+    void mediaIsStillAStandIn() {
         assertStandIn(MediaPort.class, "media");
+    }
+
+    @Test
+    void coachingIsAnsweredForRealAndTheStandInIsGone() {
+        Class<?> implementation = onlyImplementationOf(CoachingPort.class);
+
+        assertThat(implementation.getName())
+                .isEqualTo("com.fitness.workout.internal.service.CoachingAdapter");
+        assertThat(implementation.getAnnotation(TemporaryPortImplementation.class)).isNull();
     }
 
     @Test

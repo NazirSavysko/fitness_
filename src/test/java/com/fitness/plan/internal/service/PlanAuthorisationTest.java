@@ -176,14 +176,6 @@ class PlanAuthorisationTest {
                         exception -> assertThat(exception.code()).isEqualTo(ErrorCode.TRAINER_ROLE_REQUIRED));
     }
 
-    @Test
-    void theCoachingStandInLeavesEverybodyInChargeOfTheirOwnProgrammes() {
-        CoachingPort temporaryCoaching = new com.fitness.plan.spi.temporary.TemporaryCoachingAdapter();
-
-        assertThat(temporaryCoaching.hasActiveTrainer(OWNER)).isFalse();
-        assertThat(temporaryCoaching.isActiveTrainerOf(TRAINER, OWNER)).isFalse();
-    }
-
     private static TrainingPlan plan(UUID ownerUserId, UUID authorUserId, PlanKind kind) {
         return TrainingPlan.create(
                 UUID.randomUUID(), ownerUserId, authorUserId, kind,

@@ -36,7 +36,8 @@ class ArchitectureTest {
             assertThat(modules.stream()
                     .map(module -> module.getIdentifier().toString())
                     .collect(java.util.stream.Collectors.toSet()))
-                    .isEqualTo(Set.of("auth", "exercise", "plan", "shared", "user", "workout"));
+                    .isEqualTo(Set.of(
+                            "auth", "coaching", "exercise", "plan", "shared", "user", "workout"));
             modules.verify();
         } finally {
             if (previous == null) {
