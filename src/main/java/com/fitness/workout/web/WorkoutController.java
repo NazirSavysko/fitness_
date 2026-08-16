@@ -1,5 +1,7 @@
 package com.fitness.workout.web;
 
+import com.fitness.workout.api.WorkoutStatus;
+import com.fitness.workout.api.WorkoutSummary;
 import com.fitness.workout.internal.service.IngestionOutcome;
 import com.fitness.workout.internal.service.WorkoutRejections;
 import com.fitness.workout.internal.service.WorkoutSessionService;
@@ -9,9 +11,13 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import java.net.URI;
+import java.time.LocalDate;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -78,12 +84,22 @@ public class WorkoutController {
         return WorkoutWebMapper.toSession(sessions.read(workoutId));
     }
 
+    /**
+     * docs/08 §8.7. Reads stored session-level values only — the tree of one session is a separate
+     * request, so a page of history costs the same whether each session holds five sets or fifty.
+     */
     @GetMapping(version = "1")
-    public PageResponse<WorkoutResponses.SessionResponse> history(
+    public PageResponse<WorkoutSummary> history(
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            @Nullable LocalDate from,
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
+            @Nullable LocalDate to,
+            @RequestParam(required = false) @Nullable UUID exerciseId,
+            @RequestParam(required = false) @Nullable WorkoutStatus status,
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
         return PageResponse.from(
-                sessions.history(PageRequest.of(page, size)).map(WorkoutWebMapper::toSession));
+                sessions.history(from, to, exerciseId, status, PageRequest.of(page, size)));
     }
 
     /** Lets a client that lost its local copy find the session it should resume. */
@@ -97,13 +113,15 @@ public class WorkoutController {
             case IngestionOutcome.Created created -> ResponseEntity
                     .created(URI.create("/api/v1/workouts/" + created.session().id()))
                     .body(new WorkoutResponses.IngestionResponse(
-                            true, false, WorkoutWebMapper.toSession(created.session())));
+                            true, false, WorkoutWebMapper.toSession(created.session()), List.of()));
             case IngestionOutcome.Updated updated -> ResponseEntity.ok(
                     new WorkoutResponses.IngestionResponse(
-                            false, false, WorkoutWebMapper.toSession(updated.session())));
+                            false, false, WorkoutWebMapper.toSession(updated.session()),
+                            updated.personalRecords().stream()
+                                    .map(WorkoutWebMapper::toPersonalRecord).toList()));
             case IngestionOutcome.AlreadyRecorded recorded -> ResponseEntity.ok(
                     new WorkoutResponses.IngestionResponse(
-                            false, true, WorkoutWebMapper.toSession(recorded.session())));
+                            false, true, WorkoutWebMapper.toSession(recorded.session()), List.of()));
             case IngestionOutcome.Rejected rejected -> throw WorkoutRejections.toException(rejected);
         };
     }

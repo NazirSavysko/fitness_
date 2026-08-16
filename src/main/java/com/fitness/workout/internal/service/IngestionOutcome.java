@@ -19,7 +19,23 @@ public sealed interface IngestionOutcome {
     record Created(WorkoutViews.Session session) implements IngestionOutcome {
     }
 
-    record Updated(WorkoutViews.Session session) implements IngestionOutcome {
+    /**
+     * @param personalRecords the records this write established, if it was a finish. docs/08 §8.5
+     *                        calls beating a record the main motivating moment of the product and
+     *                        says it must not wait, so it travels back with the response.
+     */
+    record Updated(
+            WorkoutViews.Session session,
+            java.util.List<com.fitness.workout.api.PersonalRecordSummary> personalRecords
+    ) implements IngestionOutcome {
+
+        public Updated {
+            personalRecords = java.util.List.copyOf(personalRecords);
+        }
+
+        public Updated(WorkoutViews.Session session) {
+            this(session, java.util.List.of());
+        }
     }
 
     /** The session is over. Its stored version is returned and nothing was modified. */

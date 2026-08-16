@@ -22,6 +22,7 @@ import org.springframework.transaction.annotation.Transactional;
 class SessionAbandonment {
 
     private final WorkoutStore store;
+    private final PersonalRecordService personalRecords;
     private final Clock clock;
 
     /**
@@ -37,6 +38,9 @@ class SessionAbandonment {
             return false;
         }
         session.abandon(now);
+        // docs/08 §8.5: an abandoned session keeps its sets and takes part in the metrics, so the
+        // records it produced count exactly as they would on a normal finish.
+        personalRecords.applyFrom(session);
         store.flush();
         return true;
     }

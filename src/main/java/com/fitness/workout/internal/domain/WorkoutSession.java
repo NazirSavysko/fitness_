@@ -97,7 +97,7 @@ public class WorkoutSession {
     @Column(name = "total_sets")
     private Integer totalSets;
 
-    /** Written by the metrics task; deliberately left null here. */
+    /** docs/08 §8.4: the mean exercise fatigue of the session, for comparing sessions to one another. */
     @Nullable
     @Column(name = "fatigue_index", precision = 5, scale = 2)
     private BigDecimal fatigueIndex;
@@ -237,8 +237,24 @@ public class WorkoutSession {
         this.totalTonnageKg = null;
         this.totalReps = null;
         this.totalSets = null;
+        this.fatigueIndex = null;
         this.durationSec = null;
         touch(now);
+    }
+
+    /**
+     * Recomputes the stored metrics of a session that is already over, from its own steps.
+     *
+     * <p>Used only by the backfill. docs/31 item 34 forbids recomputing on read and forbids
+     * changing a saved session retroactively when a formula changes; this exists for the one case
+     * the rule does not cover — sessions recorded before the formula was implemented at all, whose
+     * numbers are missing rather than different.
+     */
+    public void recomputeStoredMetrics() {
+        if (status.open()) {
+            throw new IllegalStateException("A running session has nothing to recompute yet");
+        }
+        computeMetrics();
     }
 
     public boolean abandonedBy(Instant now) {
@@ -305,8 +321,10 @@ public class WorkoutSession {
         BigDecimal tonnage = null;
         Integer repetitions = null;
         int sets = 0;
+        List<@Nullable BigDecimal> exerciseFatigue = new ArrayList<>();
         for (WorkoutBlock block : blocks) {
             for (WorkoutExercise exercise : block.exercises()) {
+                exerciseFatigue.add(exercise.getFatigueLastPct());
                 if (exercise.getTonnageKg() != null) {
                     tonnage = tonnage == null
                             ? exercise.getTonnageKg()
@@ -325,6 +343,9 @@ public class WorkoutSession {
         this.totalTonnageKg = tonnage;
         this.totalReps = repetitions;
         this.totalSets = sets;
+        // docs/08 §8.4: the mean of the exercise fatigues, over the exercises where one exists.
+        this.fatigueIndex = com.fitness.workout.internal.metrics.MetricCalculator
+                .sessionFatigueIndex(exerciseFatigue);
         this.durationSec = finishedAt == null
                 ? null
                 : (int) Math.min(Duration.between(startedAt, finishedAt).toSeconds(), Integer.MAX_VALUE);

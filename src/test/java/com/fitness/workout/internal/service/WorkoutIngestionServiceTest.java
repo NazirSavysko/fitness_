@@ -52,6 +52,7 @@ class WorkoutIngestionServiceTest {
 
     private final WorkoutStore store = mock(WorkoutStore.class);
     private final WorkoutCatalogue catalogue = mock(WorkoutCatalogue.class);
+    private final PersonalRecordService personalRecords = mock(PersonalRecordService.class);
     private final PlanFacade plans = mock(PlanFacade.class);
 
     private WorkoutIngestionService ingestion;
@@ -59,7 +60,8 @@ class WorkoutIngestionServiceTest {
     @BeforeEach
     void setUp() {
         ingestion = new WorkoutIngestionService(
-                store, catalogue, plans, Clock.fixed(NOW, ZoneId.of("UTC")));
+                store, catalogue, personalRecords, plans, Clock.fixed(NOW, ZoneId.of("UTC")));
+        when(personalRecords.applyFrom(any())).thenReturn(List.of());
         when(store.findForUpdate(any())).thenReturn(Optional.empty());
         when(store.findInProgressId(any())).thenReturn(Optional.empty());
         when(store.loadTree(any())).thenReturn(Optional.empty());

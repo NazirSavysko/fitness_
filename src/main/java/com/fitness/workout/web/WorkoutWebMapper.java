@@ -48,6 +48,13 @@ final class WorkoutWebMapper {
                 request.contentType(), request.sizeBytes(), request.durationSec());
     }
 
+    static WorkoutResponses.PersonalRecordResponse toPersonalRecord(
+            com.fitness.workout.api.PersonalRecordSummary record) {
+        return new WorkoutResponses.PersonalRecordResponse(
+                record.exerciseId(), record.exerciseName(), record.recordType(), record.value(),
+                record.workoutSetId(), record.achievedAt(), record.justSet());
+    }
+
     static WorkoutResponses.VideoTicketResponse toTicket(MediaPort.MediaUploadTicket ticket) {
         return new WorkoutResponses.VideoTicketResponse(
                 ticket.mediaFileId(), ticket.uploadUrl(), ticket.expiresAt());

@@ -4,6 +4,7 @@ import com.fitness.workout.api.WorkoutStatus;
 import com.fitness.workout.internal.domain.WorkoutSession;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -13,6 +14,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.repository.query.Param;
 
 interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
@@ -34,8 +36,31 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
             """)
     List<UUID> findIdsByUserAndStatus(@Param("userId") UUID userId, @Param("status") WorkoutStatus status);
 
-    Page<WorkoutSession> findByUserIdAndStatusIn(
-            UUID userId, Collection<WorkoutStatus> statuses, Pageable pageable);
+    /**
+     * The history list. Every column it reads is on the session row itself; the only thing that
+     * reaches further is the optional exercise filter, and that is an EXISTS test rather than a
+     * join that would multiply the page.
+     */
+    @Query("""
+            SELECT session
+              FROM WorkoutSession session
+             WHERE session.userId = :userId
+               AND session.status IN :statuses
+               AND (:from IS NULL OR session.workoutDate >= :from)
+               AND (:to IS NULL OR session.workoutDate <= :to)
+               AND (:exerciseId IS NULL OR EXISTS (
+                       SELECT 1
+                         FROM WorkoutExercise exercise
+                        WHERE exercise.block.session = session
+                          AND exercise.exerciseId = :exerciseId))
+            """)
+    Page<WorkoutSession> findHistory(
+            @Param("userId") UUID userId,
+            @Param("statuses") Collection<WorkoutStatus> statuses,
+            @Param("from") @Nullable LocalDate from,
+            @Param("to") @Nullable LocalDate to,
+            @Param("exerciseId") @Nullable UUID exerciseId,
+            Pageable pageable);
 
     /** Level one of the bounded session read: the session and its blocks. */
     @Query("""
@@ -64,6 +89,25 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
 
     @Query("SELECT COUNT(session) FROM WorkoutSession session WHERE session.planId = :planId")
     long countForPlan(@Param("planId") UUID planId);
+
+    /** Every session that counts towards history, oldest first, for the backfill to replay. */
+    @Query("""
+            SELECT session.id
+              FROM WorkoutSession session
+             WHERE session.status IN :statuses
+             ORDER BY session.startedAt ASC, session.id ASC
+            """)
+    List<UUID> findRecordedSessionIds(
+            @Param("statuses") Collection<WorkoutStatus> statuses, Pageable pageable);
+
+    @Query("""
+            SELECT session.id
+              FROM WorkoutSession session
+             WHERE session.userId = :userId AND session.status IN :statuses
+             ORDER BY session.startedAt ASC, session.id ASC
+            """)
+    List<UUID> findRecordedSessionIdsOfUser(
+            @Param("userId") UUID userId, @Param("statuses") Collection<WorkoutStatus> statuses);
 
     @Query("""
             SELECT COUNT(session)

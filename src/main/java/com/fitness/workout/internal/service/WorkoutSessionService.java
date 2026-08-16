@@ -1,11 +1,15 @@
 package com.fitness.workout.internal.service;
 
 import com.fitness.auth.api.CurrentUser;
+import com.fitness.workout.api.WorkoutStatus;
+import com.fitness.workout.api.WorkoutSummary;
 import com.fitness.workout.internal.domain.WorkoutSession;
 import com.fitness.workout.internal.mapper.WorkoutMapper;
 import com.fitness.workout.internal.repository.WorkoutStore;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.UUID;
+import org.jspecify.annotations.Nullable;
 import java.util.function.Supplier;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -66,10 +70,21 @@ public class WorkoutSessionService {
         return WorkoutMapper.toSession(session);
     }
 
+    /**
+     * The history list reads stored session-level values only. Mapping the whole tree here would
+     * walk every set and every step of every session on the page — the query that makes a history
+     * screen unusable after a year of training (docs/31 item 34).
+     */
     @Transactional(readOnly = true)
-    public Page<WorkoutViews.Session> history(Pageable pageable) {
+    public Page<WorkoutSummary> history(
+            @Nullable LocalDate from,
+            @Nullable LocalDate to,
+            @Nullable UUID exerciseId,
+            @Nullable WorkoutStatus status,
+            Pageable pageable) {
         CurrentUser user = access.requireVerifiedUser();
-        return store.listHistory(user.userId(), pageable).map(WorkoutMapper::toSession);
+        return store.listHistory(user.userId(), from, to, exerciseId, status, pageable)
+                .map(WorkoutMapper::toSummary);
     }
 
     @Transactional(readOnly = true)

@@ -4,6 +4,7 @@ import com.fitness.workout.api.LastPerformance;
 import com.fitness.workout.api.WorkoutStatus;
 import com.fitness.workout.internal.domain.WorkoutSession;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -11,6 +12,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -32,12 +34,17 @@ public class WorkoutStore {
     /** docs/14 §14.4: a cancelled session is shown nowhere. */
     private static final Set<WorkoutStatus> VISIBLE = Set.of(
             WorkoutStatus.IN_PROGRESS, WorkoutStatus.COMPLETED, WorkoutStatus.ABANDONED);
+    /** Sessions that are over and count towards history and metrics. */
+    private static final Set<WorkoutStatus> RECORDED = Set.of(
+            WorkoutStatus.COMPLETED, WorkoutStatus.ABANDONED);
 
     private final WorkoutSessionRepository sessions;
     private final WorkoutBlockRepository blocks;
     private final WorkoutExerciseRepository exercises;
     private final WorkoutSetRepository sets;
+    private final PersonalRecordRepository records;
     private final LastPerformanceQuery lastPerformance;
+    private final WorkoutStatsQueries stats;
 
     public Optional<WorkoutSession> findById(UUID sessionId) {
         return sessions.findById(sessionId);
@@ -69,8 +76,17 @@ public class WorkoutStore {
         return sessions.findIdsByUserAndStatus(userId, WorkoutStatus.IN_PROGRESS).stream().findFirst();
     }
 
-    public Page<WorkoutSession> listHistory(UUID userId, Pageable pageable) {
-        return sessions.findByUserIdAndStatusIn(userId, VISIBLE, page(pageable));
+    public Page<WorkoutSession> listHistory(
+            UUID userId,
+            @Nullable LocalDate from,
+            @Nullable LocalDate to,
+            @Nullable UUID exerciseId,
+            @Nullable WorkoutStatus status,
+            Pageable pageable) {
+        Set<WorkoutStatus> statuses = status == null
+                ? VISIBLE
+                : (VISIBLE.contains(status) ? Set.of(status) : Set.of());
+        return sessions.findHistory(userId, statuses, from, to, exerciseId, page(pageable));
     }
 
     /** Sessions that have been running longer than the abandonment window, oldest first. */
@@ -97,6 +113,64 @@ public class WorkoutStore {
 
     public Map<UUID, LastPerformance> lastPerformance(UUID userId, Collection<UUID> exerciseIds) {
         return lastPerformance.execute(userId, exerciseIds);
+    }
+
+    public List<com.fitness.workout.api.WeeklySummary> weeklySummary(
+            UUID userId, java.time.LocalDate from, java.time.LocalDate to) {
+        return stats.weeklySummary(userId, from, to);
+    }
+
+    public com.fitness.workout.api.PeriodTotals periodTotals(
+            UUID userId, java.time.LocalDate from, java.time.LocalDate to) {
+        return stats.periodTotals(userId, from, to);
+    }
+
+    public int currentStreakWeeks(UUID userId, java.time.LocalDate today) {
+        return stats.currentStreakWeeks(userId, today);
+    }
+
+    public List<com.fitness.workout.api.ProgressPoint> progressSeries(
+            UUID userId,
+            UUID exerciseId,
+            com.fitness.workout.api.ProgressMetric metric,
+            java.time.LocalDate from,
+            java.time.LocalDate to) {
+        return stats.progressSeries(userId, exerciseId, metric, from, to);
+    }
+
+    /** docs/23 §23.10: a direct hit on the unique key, never a scan. */
+    public Optional<com.fitness.workout.internal.domain.PersonalRecord> findPersonalRecord(
+            UUID userId, UUID exerciseId, com.fitness.workout.api.RecordType recordType) {
+        return records.findByUserIdAndExerciseIdAndRecordType(userId, exerciseId, recordType);
+    }
+
+    public com.fitness.workout.internal.domain.PersonalRecord savePersonalRecord(
+            com.fitness.workout.internal.domain.PersonalRecord record) {
+        return records.save(record);
+    }
+
+    public List<com.fitness.workout.internal.domain.PersonalRecord> listPersonalRecords(UUID userId) {
+        return records.findByUserIdOrderByAchievedAtDesc(userId);
+    }
+
+    public List<com.fitness.workout.internal.domain.PersonalRecord> listPersonalRecords(
+            UUID userId, UUID exerciseId) {
+        return records.findByUserIdAndExerciseId(userId, exerciseId);
+    }
+
+    /** Used only by the backfill, which rebuilds a person's records from scratch. */
+    public void deletePersonalRecords(UUID userId) {
+        records.deleteByUserId(userId);
+    }
+
+    /** Recorded sessions, oldest first, so the backfill replays history in the order it happened. */
+    public List<UUID> findRecordedSessionIds(int page, int size) {
+        return sessions.findRecordedSessionIds(
+                RECORDED, PageRequest.of(Math.max(page, 0), Math.max(1, size)));
+    }
+
+    public List<UUID> findRecordedSessionIdsOfUserOldestFirst(UUID userId) {
+        return sessions.findRecordedSessionIdsOfUser(userId, RECORDED);
     }
 
     public WorkoutSession save(WorkoutSession session) {

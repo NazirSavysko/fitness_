@@ -36,6 +36,7 @@ public class WorkoutIngestionService {
 
     private final WorkoutStore store;
     private final WorkoutCatalogue catalogue;
+    private final PersonalRecordService personalRecords;
     private final PlanFacade plans;
     private final Clock clock;
 
@@ -137,7 +138,8 @@ public class WorkoutIngestionService {
         }
         Instant now = clock.instant();
         WorkoutErrors.run(() -> session.finish(finishedAt, now));
-        return new IngestionOutcome.Updated(view(session));
+        // docs/08 §8.6: computed once, here, and stored. Records fall out of the same pass.
+        return new IngestionOutcome.Updated(view(session), personalRecords.applyFrom(session));
     }
 
     @Transactional

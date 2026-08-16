@@ -99,12 +99,12 @@ public class WorkoutSet {
     @Column(name = "total_reps")
     private Integer totalReps;
 
-    /** Written by the metrics task; deliberately left null here. */
+    /** docs/08 §8.4: {@code weight × (1 + reps / 30)}, from the first step of the set alone. */
     @Nullable
     @Column(name = "estimated_1rm", precision = 6, scale = 1)
     private BigDecimal estimatedOneRepMax;
 
-    /** Written by the metrics task; deliberately left null here. */
+    /** Null, never zero, when there is nothing in this exercise to compare the set against. */
     @Nullable
     @Column(name = "fatigue_pct", precision = 5, scale = 2)
     private BigDecimal fatiguePct;
@@ -156,11 +156,23 @@ public class WorkoutSet {
         return set;
     }
 
+    /** What the calculator needs from this set: the numbers, and nothing that identifies it. */
+    com.fitness.workout.internal.metrics.MetricInputs.Set toMetricInput() {
+        List<com.fitness.workout.internal.metrics.MetricInputs.Step> inputs =
+                new ArrayList<>(steps.size());
+        for (WorkoutSetStep step : steps) {
+            inputs.add(new com.fitness.workout.internal.metrics.MetricInputs.Step(
+                    step.getWeightKg(), step.getReps(), step.getDurationSec(), step.getDistanceM()));
+        }
+        return new com.fitness.workout.internal.metrics.MetricInputs.Set(purpose, inputs);
+    }
+
     /** docs/08 §8.6: computed once, when the session is put away, and never recomputed on read. */
-    void computeMetrics(MeasurementType measurementType) {
-        RecordedSet recorded = toRecorded();
-        tonnageKg = recorded.tonnage(measurementType);
-        totalReps = recorded.totalReps(measurementType);
+    void applyMetrics(com.fitness.workout.internal.metrics.SetMetrics metrics) {
+        this.tonnageKg = metrics.tonnageKg();
+        this.totalReps = metrics.totalReps();
+        this.estimatedOneRepMax = metrics.estimatedStrength();
+        this.fatiguePct = metrics.fatiguePct();
     }
 
     public WorkoutVideo attachVideo(UUID id, UUID mediaFileId, Instant requestedAt) {

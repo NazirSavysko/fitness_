@@ -4,6 +4,7 @@ import com.fitness.exercise.api.MeasurementType;
 import com.fitness.plan.api.BlockType;
 import com.fitness.plan.api.SetPurpose;
 import com.fitness.plan.api.SetTechnique;
+import com.fitness.workout.api.RecordType;
 import com.fitness.workout.api.WorkoutStatus;
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -27,12 +28,36 @@ public final class WorkoutResponses {
     public record IngestionResponse(
             boolean created,
             boolean alreadyRecorded,
-            SessionResponse session
+            SessionResponse session,
+            List<PersonalRecordResponse> personalRecords
+    ) {
+
+        public IngestionResponse {
+            personalRecords = List.copyOf(personalRecords);
+        }
+    }
+
+    /**
+     * docs/08 §8.5: a new record is the main motivating moment of the product and must not wait for
+     * the client to go and look for it, so finishing a session hands them straight back.
+     */
+    public record PersonalRecordResponse(
+            UUID exerciseId,
+            @Nullable String exerciseName,
+            RecordType recordType,
+            BigDecimal value,
+            @Nullable UUID workoutSetId,
+            Instant achievedAt,
+            boolean justSet
     ) {
     }
 
     /** Reported when a second session is started while one is still running. */
     public record InProgressResponse(@Nullable UUID workoutId) {
+    }
+
+    /** docs/08 §8.7: how many weeks in a row this person has trained. */
+    public record StreakResponse(int weeks) {
     }
 
     public record VideoTicketResponse(UUID mediaFileId, String uploadUrl, Instant expiresAt) {

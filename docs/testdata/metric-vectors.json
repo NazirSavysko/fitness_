@@ -1,0 +1,301 @@
+{
+  "$comment": [
+    "Shared test vectors for the metric arithmetic of docs/08.",
+    "The client computes tonnage and fatigue locally so a person sees numbers the instant they",
+    "mark a set, while the server stays authoritative. The formulas therefore live in two",
+    "codebases and must not drift: both run against this file, and if they disagree, one file",
+    "changes and both find out.",
+    "",
+    "Every vector is ONE exercise. Fatigue is only ever computed inside one exercise, so a",
+    "superset is two vectors, not one.",
+    "",
+    "Rounding, from docs/08 section 8.9, applied once at the end and never to an intermediate:",
+    "  tonnage  -> whole kilograms",
+    "  strength -> one decimal",
+    "  fatigue  -> whole percent",
+    "all HALF_UP. null always means 'does not apply', never zero.",
+    "",
+    "Numbers are strings so no JSON parser can turn them into a float on the way in."
+  ],
+  "vectors": [
+    {
+      "name": "docs/08 section 8.4 worked example",
+      "measurementType": "WEIGHT_REPS",
+      "sets": [
+        { "purpose": "WORKING", "steps": [ { "weightKg": "100", "reps": 5 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "80", "reps": 5 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "80", "reps": 4 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "70", "reps": 4 } ] }
+      ],
+      "expected": {
+        "tonnageKg": "1500",
+        "reps": 18,
+        "workingSets": 4,
+        "fatigueLastPct": "32",
+        "fatigueAvgPct": "25",
+        "sets": [
+          { "tonnageKg": "500", "totalReps": 5, "estimatedStrength": "116.7", "fatiguePct": "0" },
+          { "tonnageKg": "400", "totalReps": 5, "estimatedStrength": "93.3", "fatiguePct": "20" },
+          { "tonnageKg": "320", "totalReps": 4, "estimatedStrength": "90.7", "fatiguePct": "22" },
+          { "tonnageKg": "280", "totalReps": 4, "estimatedStrength": "79.3", "fatiguePct": "32" }
+        ]
+      }
+    },
+    {
+      "name": "dropset is one set: tonnage sums every step, strength uses the first",
+      "measurementType": "WEIGHT_REPS",
+      "sets": [
+        { "purpose": "WORKING", "steps": [ { "weightKg": "100", "reps": 8 } ] },
+        {
+          "purpose": "WORKING",
+          "steps": [
+            { "weightKg": "100", "reps": 8 },
+            { "weightKg": "80", "reps": 6 },
+            { "weightKg": "60", "reps": 5 }
+          ]
+        }
+      ],
+      "expected": {
+        "tonnageKg": "2380",
+        "reps": 27,
+        "workingSets": 2,
+        "fatigueLastPct": "0",
+        "fatigueAvgPct": "0",
+        "sets": [
+          { "tonnageKg": "800", "totalReps": 8, "estimatedStrength": "126.7", "fatiguePct": "0" },
+          { "tonnageKg": "1580", "totalReps": 19, "estimatedStrength": "126.7", "fatiguePct": "0" }
+        ]
+      }
+    },
+    {
+      "name": "rest-pause: same weight throughout, strength still from the first step",
+      "measurementType": "WEIGHT_REPS",
+      "sets": [
+        { "purpose": "WORKING", "steps": [ { "weightKg": "100", "reps": 6 } ] },
+        {
+          "purpose": "WORKING",
+          "steps": [
+            { "weightKg": "90", "reps": 6 },
+            { "weightKg": "90", "reps": 3 },
+            { "weightKg": "90", "reps": 2 }
+          ]
+        }
+      ],
+      "expected": {
+        "tonnageKg": "1590",
+        "reps": 17,
+        "workingSets": 2,
+        "fatigueLastPct": "10",
+        "fatigueAvgPct": "10",
+        "sets": [
+          { "tonnageKg": "600", "totalReps": 6, "estimatedStrength": "120.0", "fatiguePct": "0" },
+          { "tonnageKg": "990", "totalReps": 11, "estimatedStrength": "108.0", "fatiguePct": "10" }
+        ]
+      }
+    },
+    {
+      "name": "superset member A - computed alone, never against member B",
+      "measurementType": "WEIGHT_REPS",
+      "sets": [
+        { "purpose": "WORKING", "steps": [ { "weightKg": "80", "reps": 10 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "80", "reps": 9 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "80", "reps": 8 } ] }
+      ],
+      "expected": {
+        "tonnageKg": "2160",
+        "reps": 27,
+        "workingSets": 3,
+        "fatigueLastPct": "5",
+        "fatigueAvgPct": "4",
+        "sets": [
+          { "tonnageKg": "800", "totalReps": 10, "estimatedStrength": "106.7", "fatiguePct": "0" },
+          { "tonnageKg": "720", "totalReps": 9, "estimatedStrength": "104.0", "fatiguePct": "3" },
+          { "tonnageKg": "640", "totalReps": 8, "estimatedStrength": "101.3", "fatiguePct": "5" }
+        ]
+      }
+    },
+    {
+      "name": "superset member B - a much lighter movement, unaffected by member A",
+      "measurementType": "WEIGHT_REPS",
+      "sets": [
+        { "purpose": "WORKING", "steps": [ { "weightKg": "16", "reps": 12 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "16", "reps": 10 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "16", "reps": 10 } ] }
+      ],
+      "expected": {
+        "tonnageKg": "512",
+        "reps": 32,
+        "workingSets": 3,
+        "fatigueLastPct": "5",
+        "fatigueAvgPct": "5",
+        "sets": [
+          { "tonnageKg": "192", "totalReps": 12, "estimatedStrength": "22.4", "fatiguePct": "0" },
+          { "tonnageKg": "160", "totalReps": 10, "estimatedStrength": "21.3", "fatiguePct": "5" },
+          { "tonnageKg": "160", "totalReps": 10, "estimatedStrength": "21.3", "fatiguePct": "5" }
+        ]
+      }
+    },
+    {
+      "name": "warm-ups take no part - not as base, not as measured, not in the totals",
+      "measurementType": "WEIGHT_REPS",
+      "sets": [
+        { "purpose": "WARMUP", "steps": [ { "weightKg": "40", "reps": 12 } ] },
+        { "purpose": "WARMUP", "steps": [ { "weightKg": "60", "reps": 8 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "100", "reps": 5 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "80", "reps": 5 } ] }
+      ],
+      "expected": {
+        "tonnageKg": "900",
+        "reps": 10,
+        "workingSets": 2,
+        "fatigueLastPct": "20",
+        "fatigueAvgPct": "20",
+        "sets": [
+          { "tonnageKg": "480", "totalReps": 12, "estimatedStrength": "56.0", "fatiguePct": null },
+          { "tonnageKg": "480", "totalReps": 8, "estimatedStrength": "76.0", "fatiguePct": null },
+          { "tonnageKg": "500", "totalReps": 5, "estimatedStrength": "116.7", "fatiguePct": "0" },
+          { "tonnageKg": "400", "totalReps": 5, "estimatedStrength": "93.3", "fatiguePct": "20" }
+        ]
+      }
+    },
+    {
+      "name": "a single working set has nothing to compare against - null, not zero",
+      "measurementType": "WEIGHT_REPS",
+      "sets": [
+        { "purpose": "WARMUP", "steps": [ { "weightKg": "40", "reps": 12 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "100", "reps": 5 } ] }
+      ],
+      "expected": {
+        "tonnageKg": "500",
+        "reps": 5,
+        "workingSets": 1,
+        "fatigueLastPct": null,
+        "fatigueAvgPct": null,
+        "sets": [
+          { "tonnageKg": "480", "totalReps": 12, "estimatedStrength": "56.0", "fatiguePct": null },
+          { "tonnageKg": "500", "totalReps": 5, "estimatedStrength": "116.7", "fatiguePct": null }
+        ]
+      }
+    },
+    {
+      "name": "a set stronger than the base mid-exercise takes over as base; nothing goes negative",
+      "measurementType": "WEIGHT_REPS",
+      "sets": [
+        { "purpose": "WORKING", "steps": [ { "weightKg": "80", "reps": 5 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "100", "reps": 5 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "90", "reps": 5 } ] }
+      ],
+      "expected": {
+        "tonnageKg": "1350",
+        "reps": 15,
+        "workingSets": 3,
+        "fatigueLastPct": "10",
+        "fatigueAvgPct": "5",
+        "sets": [
+          { "tonnageKg": "400", "totalReps": 5, "estimatedStrength": "93.3", "fatiguePct": "0" },
+          { "tonnageKg": "500", "totalReps": 5, "estimatedStrength": "116.7", "fatiguePct": "0" },
+          { "tonnageKg": "450", "totalReps": 5, "estimatedStrength": "105.0", "fatiguePct": "10" }
+        ]
+      }
+    },
+    {
+      "name": "REPS_ONLY - repetitions stand in for strength, and there is no tonnage",
+      "measurementType": "REPS_ONLY",
+      "sets": [
+        { "purpose": "WORKING", "steps": [ { "reps": 12 } ] },
+        { "purpose": "WORKING", "steps": [ { "reps": 10 } ] },
+        { "purpose": "WORKING", "steps": [ { "reps": 8 } ] }
+      ],
+      "expected": {
+        "tonnageKg": null,
+        "reps": 30,
+        "workingSets": 3,
+        "fatigueLastPct": "33",
+        "fatigueAvgPct": "25",
+        "sets": [
+          { "tonnageKg": null, "totalReps": 12, "estimatedStrength": "12.0", "fatiguePct": "0" },
+          { "tonnageKg": null, "totalReps": 10, "estimatedStrength": "10.0", "fatiguePct": "17" },
+          { "tonnageKg": null, "totalReps": 8, "estimatedStrength": "8.0", "fatiguePct": "33" }
+        ]
+      }
+    },
+    {
+      "name": "TIME - nothing comparable exists, so everything is null",
+      "measurementType": "TIME",
+      "sets": [
+        { "purpose": "WORKING", "steps": [ { "durationSec": 60 } ] },
+        { "purpose": "WORKING", "steps": [ { "durationSec": 45 } ] }
+      ],
+      "expected": {
+        "tonnageKg": null,
+        "reps": null,
+        "workingSets": 2,
+        "fatigueLastPct": null,
+        "fatigueAvgPct": null,
+        "sets": [
+          { "tonnageKg": null, "totalReps": null, "estimatedStrength": null, "fatiguePct": null },
+          { "tonnageKg": null, "totalReps": null, "estimatedStrength": null, "fatiguePct": null }
+        ]
+      }
+    },
+    {
+      "name": "DISTANCE_TIME - likewise null throughout",
+      "measurementType": "DISTANCE_TIME",
+      "sets": [
+        { "purpose": "WORKING", "steps": [ { "distanceM": "1000", "durationSec": 300 } ] },
+        { "purpose": "WORKING", "steps": [ { "distanceM": "1000", "durationSec": 330 } ] }
+      ],
+      "expected": {
+        "tonnageKg": null,
+        "reps": null,
+        "workingSets": 2,
+        "fatigueLastPct": null,
+        "fatigueAvgPct": null,
+        "sets": [
+          { "tonnageKg": null, "totalReps": null, "estimatedStrength": null, "fatiguePct": null },
+          { "tonnageKg": null, "totalReps": null, "estimatedStrength": null, "fatiguePct": null }
+        ]
+      }
+    },
+    {
+      "name": "rounding - half rounds up for tonnage and for strength",
+      "measurementType": "WEIGHT_REPS",
+      "sets": [
+        { "purpose": "WORKING", "steps": [ { "weightKg": "62.5", "reps": 3 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "62.5", "reps": 2 } ] }
+      ],
+      "expected": {
+        "tonnageKg": "313",
+        "reps": 5,
+        "workingSets": 2,
+        "fatigueLastPct": "3",
+        "fatigueAvgPct": "3",
+        "sets": [
+          { "tonnageKg": "188", "totalReps": 3, "estimatedStrength": "68.8", "fatiguePct": "0" },
+          { "tonnageKg": "125", "totalReps": 2, "estimatedStrength": "66.7", "fatiguePct": "3" }
+        ]
+      }
+    },
+    {
+      "name": "a set copied from the plan but never performed contributes nothing",
+      "measurementType": "WEIGHT_REPS",
+      "sets": [
+        { "purpose": "WORKING", "steps": [ { "weightKg": "100", "reps": 5 } ] },
+        { "purpose": "WORKING", "steps": [ { "weightKg": "80", "reps": 5 } ] },
+        { "purpose": "WORKING", "steps": [] }
+      ],
+      "expected": {
+        "tonnageKg": "900",
+        "reps": 10,
+        "workingSets": 2,
+        "fatigueLastPct": "20",
+        "fatigueAvgPct": "20",
+        "sets": [
+          { "tonnageKg": "500", "totalReps": 5, "estimatedStrength": "116.7", "fatiguePct": "0" },
+          { "tonnageKg": "400", "totalReps": 5, "estimatedStrength": "93.3", "fatiguePct": "20" },
+          { "tonnageKg": null, "totalReps": null, "estimatedStrength": null, "fatiguePct": null }
+        ]
+      }
+    }
+  ]
+}

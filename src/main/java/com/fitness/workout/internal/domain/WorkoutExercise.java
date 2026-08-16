@@ -76,12 +76,12 @@ public class WorkoutExercise {
     @Column(name = "working_sets")
     private Integer workingSets;
 
-    /** Written by the metrics task; deliberately left null here. */
+    /** docs/08 §8.4: the fatigue of the last working set — how far the person got by the end. */
     @Nullable
     @Column(name = "fatigue_last_pct", precision = 5, scale = 2)
     private BigDecimal fatigueLastPct;
 
-    /** Written by the metrics task; deliberately left null here. */
+    /** The mean over the working sets other than the base one. */
     @Nullable
     @Column(name = "fatigue_avg_pct", precision = 5, scale = 2)
     private BigDecimal fatigueAvgPct;
@@ -126,30 +126,26 @@ public class WorkoutExercise {
     }
 
     /**
-     * docs/08 §8.1–8.3. Warm-up sets are excluded from every metric, and a measurement type that
-     * has no tonnage leaves the column null rather than zero — a chart has to be able to tell
-     * "nothing lifted" from "not applicable".
+     * docs/08 §8.1–8.4, delegated whole to the Spring-free calculator so that the arithmetic has
+     * exactly one home and the shared vector file governs it.
      */
     void computeMetrics() {
-        BigDecimal tonnage = null;
-        Integer repetitions = null;
-        int working = 0;
-        for (WorkoutSet set : sets) {
-            set.computeMetrics(measurementType);
-            if (!set.working() || !set.performed()) {
-                continue;
-            }
-            working++;
-            if (set.getTonnageKg() != null) {
-                tonnage = tonnage == null ? set.getTonnageKg() : tonnage.add(set.getTonnageKg());
-            }
-            if (set.getTotalReps() != null) {
-                repetitions = repetitions == null ? set.getTotalReps() : repetitions + set.getTotalReps();
-            }
+        List<com.fitness.workout.internal.metrics.MetricInputs.Set> inputs =
+                new ArrayList<>(sets.size());
+        sets.forEach(set -> inputs.add(set.toMetricInput()));
+
+        com.fitness.workout.internal.metrics.ExerciseMetrics metrics =
+                com.fitness.workout.internal.metrics.MetricCalculator.forExercise(
+                        measurementType, inputs);
+
+        for (int index = 0; index < sets.size(); index++) {
+            sets.get(index).applyMetrics(metrics.sets().get(index));
         }
-        this.tonnageKg = tonnage;
-        this.reps = repetitions;
-        this.workingSets = working;
+        this.tonnageKg = metrics.tonnageKg();
+        this.reps = metrics.reps();
+        this.workingSets = metrics.workingSets();
+        this.fatigueLastPct = metrics.fatigueLastPct();
+        this.fatigueAvgPct = metrics.fatigueAvgPct();
     }
 
     public List<WorkoutSet> sets() {
