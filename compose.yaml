@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_DB: ${FITNESS_DB_NAME:-fitness}
       POSTGRES_USER: ${FITNESS_DB_USER:-fitness}
-      POSTGRES_PASSWORD: ${FITNESS_DB_PASSWORD:-fitness_dev_only_change_me}
+      POSTGRES_PASSWORD: ${FITNESS_DB_PASSWORD:?FITNESS_DB_PASSWORD is required — copy .env.example to .env and set it}
     ports:
       - "127.0.0.1:${FITNESS_DB_PORT:-5432}:5432"
     volumes:
@@ -24,8 +24,8 @@ services:
     restart: unless-stopped
     command: ["mini", "-dir=/data", "-ip=seaweedfs"]
     environment:
-      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:-fitness-local}
-      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:-fitness-local-secret-change-me}
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY:?S3_ACCESS_KEY is required — copy .env.example to .env and set it}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY is required — copy .env.example to .env and set it}
       S3_BUCKET: ${S3_BUCKET:-fitness-media}
     ports:
       - "127.0.0.1:${SEAWEEDFS_S3_PORT:-8333}:8333"

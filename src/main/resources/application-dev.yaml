@@ -1,0 +1,52 @@
+# Development. Supplies the values that are safe on a laptop and wrong anywhere else, so that a
+# fresh clone runs after `docker compose up -d` without a .env at all. docs/28 §28.5.
+spring:
+  config:
+    activate:
+      on-profile: dev
+  datasource:
+    username: ${FITNESS_DB_USER:fitness}
+    password: ${FITNESS_DB_PASSWORD:fitness_dev_only_change_me}
+  docker:
+    compose:
+      enabled: true
+
+springdoc:
+  api-docs:
+    enabled: true
+  swagger-ui:
+    enabled: true
+    path: /swagger-ui.html
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ${ACTUATOR_ENDPOINTS:health,info}
+
+app:
+  url:
+    public-url: ${APP_PUBLIC_URL:http://localhost:8080}
+    frontend-url: ${APP_FRONTEND_URL:http://localhost:5173}
+  cors:
+    allowed-origins: ${FITNESS_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+  auth:
+    # A missing pair is generated in memory under dev, so a clone starts before openssl is run.
+    private-key-path: ${AUTH_PRIVATE_KEY_PATH:./keys/app-private.pem}
+    public-key-path: ${AUTH_PUBLIC_KEY_PATH:./keys/app-public.pem}
+  mail:
+    # Mailpit, as compose starts it: no authentication, no TLS.
+    host: ${MAIL_HOST:127.0.0.1}
+    port: ${MAIL_PORT:1025}
+    from: ${MAIL_FROM:no-reply@fitness.local}
+    auth: ${MAIL_AUTH:false}
+    starttls: ${MAIL_STARTTLS:false}
+  storage:
+    endpoint: ${S3_ENDPOINT:http://127.0.0.1:8333}
+    bucket: ${S3_BUCKET:fitness-media}
+    access-key: ${S3_ACCESS_KEY:fitness-local}
+    secret-key: ${S3_SECRET_KEY:fitness-local-secret-change-me}
+
+logging:
+  level:
+    com.fitness: ${LOG_LEVEL_APP:DEBUG}

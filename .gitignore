@@ -40,5 +40,11 @@ out/
 ### VS Code ###
 .vscode/
 
-# Signing keys are generated locally and never committed.
+# Signing keys and any other credential material are generated locally and never
+# committed. The directory alone is not enough: a key saved anywhere else must be
+# ignored too.
 keys/
+*.pem
+*.p12
+*.jks
+*.key

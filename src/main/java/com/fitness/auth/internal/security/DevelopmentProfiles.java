@@ -10,7 +10,8 @@ import org.springframework.core.env.Environment;
  */
 public final class DevelopmentProfiles {
 
-    public static final List<String> NAMES = List.of("local", "dev", "test");
+    /** docs/28 §28.5: two environments, plus the profile the test run uses. */
+    public static final List<String> NAMES = List.of("dev", "test");
 
     private DevelopmentProfiles() {
     }

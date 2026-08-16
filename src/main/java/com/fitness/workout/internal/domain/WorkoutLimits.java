@@ -37,11 +37,9 @@ public final class WorkoutLimits {
      */
     public static final Duration MAX_START_BACKDATE = Duration.ofDays(7);
 
-    /** docs/11 §11.3. */
-    public static final int MAX_VIDEOS_PER_SESSION = 3;
-    public static final int MAX_VIDEOS_PER_MONTH = 30;
-    public static final int MAX_VIDEO_DURATION_SEC = 60;
-    public static final long MAX_VIDEO_SIZE_BYTES = 100L * 1024 * 1024;
+    // The video limits of docs/11 §11.3 are not here: that document calls them system settings
+    // changed without changing code, so they live in app.media and reach the service as
+    // MediaProperties. The values above are structural — changing them changes what a set is.
 
     private WorkoutLimits() {
     }

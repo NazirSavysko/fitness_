@@ -1,3 +1,8 @@
+# Every environment-specific value is a variable. Defaults appear only where the value is not a
+# secret and is genuinely the same everywhere — ports, pool sizes, log levels. A secret with a
+# default is worse than a missing one: the application starts and connects to the wrong thing in
+# silence. See docs/28-configuration.md and .env.example.
+
 server:
   port: ${SERVER_PORT:8080}
   shutdown: graceful
@@ -17,13 +22,26 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 20s
   datasource:
-    url: ${FITNESS_DB_URL:jdbc:postgresql://127.0.0.1:5432/fitness?currentSchema=platform_data,auth_data,user_data,exercise_data,plan_data,workout_data,public}
-    username: ${FITNESS_DB_USER:fitness}
-    password: ${FITNESS_DB_PASSWORD:fitness_dev_only_change_me}
+    url: jdbc:postgresql://${FITNESS_DB_HOST:127.0.0.1}:${FITNESS_DB_PORT:5432}/${FITNESS_DB_NAME:fitness}?currentSchema=platform_data,auth_data,user_data,exercise_data,plan_data,workout_data,public
+    username: ${FITNESS_DB_USER:}
+    # No default. A database password that falls back to something lets the application start
+    # against the wrong database without a word about it.
+    password: ${FITNESS_DB_PASSWORD:}
     hikari:
       connection-timeout: 5000
       maximum-pool-size: 10
       connection-init-sql: SET TIME ZONE 'UTC'
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${MAIL_AUTH:true}
+          starttls:
+            enable: ${MAIL_STARTTLS:true}
   jpa:
     open-in-view: false
     hibernate:
@@ -70,7 +88,7 @@ management:
   endpoints:
     web:
       exposure:
-        include: health,info
+        include: ${ACTUATOR_ENDPOINTS:health}
   endpoint:
     health:
       probes:
@@ -83,22 +101,53 @@ springdoc:
   swagger-ui:
     enabled: false
 
-fitness:
+app:
+  url:
+    public-url: ${APP_PUBLIC_URL:}
+    frontend-url: ${APP_FRONTEND_URL:}
   cors:
-    allowed-origins: ${FITNESS_CORS_ALLOWED_ORIGINS:http://localhost:5173}
+    allowed-origins: ${FITNESS_CORS_ALLOWED_ORIGINS:}
+  auth:
+    issuer: ${AUTH_ISSUER:fitness-app}
+    audience: ${AUTH_AUDIENCE:fitness-api}
+    access-token-ttl: ${AUTH_ACCESS_TOKEN_TTL:15m}
+    refresh-token-ttl: ${AUTH_REFRESH_TOKEN_TTL:30d}
+    # Exactly one of the path pair and the base64 pair must be supplied; ConfigurationGuard refuses
+    # to start on both or neither. The dev profile supplies the paths.
+    private-key-path: ${AUTH_PRIVATE_KEY_PATH:}
+    public-key-path: ${AUTH_PUBLIC_KEY_PATH:}
+    private-key-base64: ${AUTH_PRIVATE_KEY_BASE64:}
+    public-key-base64: ${AUTH_PUBLIC_KEY_BASE64:}
+    # Marks the email verified on registration. Refuses to start under prod; enabling it there is a
+    # full authentication bypass.
+    dev-auto-verify-email: ${AUTH_DEV_AUTO_VERIFY_EMAIL:false}
+  mail:
+    host: ${MAIL_HOST:}
+    port: ${MAIL_PORT:587}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from: ${MAIL_FROM:}
+    from-name: ${MAIL_FROM_NAME:Fitness}
+    auth: ${MAIL_AUTH:true}
+    starttls: ${MAIL_STARTTLS:true}
+  storage:
+    endpoint: ${S3_ENDPOINT:}
+    region: ${S3_REGION:us-east-1}
+    bucket: ${S3_BUCKET:}
+    access-key: ${S3_ACCESS_KEY:}
+    secret-key: ${S3_SECRET_KEY:}
+    path-style: ${S3_PATH_STYLE:true}
+  media:
+    video-max-duration-sec: ${MEDIA_VIDEO_MAX_DURATION_SEC:60}
+    video-max-size-mb: ${MEDIA_VIDEO_MAX_SIZE_MB:100}
+    video-per-workout: ${MEDIA_VIDEO_PER_WORKOUT:3}
+    video-per-month: ${MEDIA_VIDEO_PER_MONTH:30}
+    video-retention-days: ${MEDIA_VIDEO_RETENTION_DAYS:90}
+    image-max-size-mb: ${MEDIA_IMAGE_MAX_SIZE_MB:10}
 
 logging:
+  level:
+    root: ${LOG_LEVEL_ROOT:WARN}
+    com.fitness: ${LOG_LEVEL_APP:INFO}
   pattern:
     level: "%5p [requestId:%X{requestId:-}]"
-
-app:
-  auth:
-    issuer: fitness-app
-    audience: fitness-api
-    access-token-ttl: 15m
-    refresh-token-ttl: 30d
-    private-key-path: ${AUTH_PRIVATE_KEY_PATH:./keys/app-private.pem}
-    public-key-path: ${AUTH_PUBLIC_KEY_PATH:./keys/app-public.pem}
-    # Marks the email verified on registration. Refuses to start outside the
-    # development profiles; enabling it in production is a full authentication bypass.
-    dev-auto-verify-email: false

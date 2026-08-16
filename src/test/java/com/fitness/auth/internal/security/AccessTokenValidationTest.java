@@ -131,6 +131,8 @@ class AccessTokenValidationTest {
                 Duration.ofDays(30),
                 "./keys/app-private.pem",
                 "./keys/app-public.pem",
+                "",
+                "",
                 false);
         JwtIssuer jwtIssuer = new JwtIssuer(
                 encoder, properties, Clock.fixed(issuedAt, ZoneOffset.UTC));

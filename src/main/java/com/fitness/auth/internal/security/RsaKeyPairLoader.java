@@ -35,6 +35,13 @@ final class RsaKeyPairLoader {
     }
 
     static RsaKeyPair load(AuthProperties properties, ResourceLoader resourceLoader, boolean development) {
+        // docs/28 §28.6: base64 is the alternative for platforms with no writable filesystem. A
+        // multi-line PEM does not survive an environment variable, so it is never accepted raw.
+        if (!properties.usesKeyFiles()) {
+            return new RsaKeyPair(
+                    publicKeyFrom(decode(properties.publicKeyBase64(), "AUTH_PUBLIC_KEY_BASE64")),
+                    privateKeyFrom(decode(properties.privateKeyBase64(), "AUTH_PRIVATE_KEY_BASE64")));
+        }
         Resource privateKey = resourceLoader.getResource(location(properties.privateKeyPath()));
         Resource publicKey = resourceLoader.getResource(location(properties.publicKeyPath()));
         if (privateKey.exists() && publicKey.exists()) {
@@ -69,7 +76,14 @@ final class RsaKeyPairLoader {
     }
 
     private static RSAPrivateKey readPrivateKey(Resource resource) {
-        byte[] encoded = pemBody(resource, "PRIVATE KEY");
+        return privateKeyFrom(pemBody(resource, "PRIVATE KEY"));
+    }
+
+    private static RSAPublicKey readPublicKey(Resource resource) {
+        return publicKeyFrom(pemBody(resource, "PUBLIC KEY"));
+    }
+
+    private static RSAPrivateKey privateKeyFrom(byte[] encoded) {
         try {
             return (RSAPrivateKey) KeyFactory.getInstance("RSA")
                     .generatePrivate(new PKCS8EncodedKeySpec(encoded));
@@ -79,14 +93,27 @@ final class RsaKeyPairLoader {
         }
     }
 
-    private static RSAPublicKey readPublicKey(Resource resource) {
-        byte[] encoded = pemBody(resource, "PUBLIC KEY");
+    private static RSAPublicKey publicKeyFrom(byte[] encoded) {
         try {
             return (RSAPublicKey) KeyFactory.getInstance("RSA")
                     .generatePublic(new X509EncodedKeySpec(encoded));
         } catch (NoSuchAlgorithmException | InvalidKeySpecException | ClassCastException exception) {
             throw new IllegalStateException(
                     "The public key must be an X.509 RSA key in PEM format", exception);
+        }
+    }
+
+    /** The variable name is named, never its contents: a key must not reach a log or an exception. */
+    private static byte[] decode(String base64, String variable) {
+        String body = base64.replaceAll("-----BEGIN [A-Z ]+-----", "")
+                .replaceAll("-----END [A-Z ]+-----", "")
+                .replaceAll("\\s", "");
+        try {
+            return Base64.getDecoder().decode(body);
+        } catch (IllegalArgumentException exception) {
+            throw new IllegalStateException(
+                    variable + " is not valid base64. Produce it with "
+                            + "'base64 -w0 keys/app-private.pem'. See .env.example.");
         }
     }
 

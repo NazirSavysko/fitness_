@@ -1,0 +1,28 @@
+# Production. Supplies no value of its own: everything comes from the environment, and anything
+# missing stops the application rather than falling back to something that happens to work.
+#
+# ConfigurationGuard additionally refuses to start when a development flag is on, a development
+# default is still in place, or an Actuator endpoint would print the configuration. docs/28 §28.5.
+spring:
+  config:
+    activate:
+      on-profile: prod
+  docker:
+    compose:
+      enabled: false
+
+springdoc:
+  api-docs:
+    enabled: false
+  swagger-ui:
+    enabled: false
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: ${ACTUATOR_ENDPOINTS:health}
+
+logging:
+  level:
+    com.fitness: ${LOG_LEVEL_APP:INFO}

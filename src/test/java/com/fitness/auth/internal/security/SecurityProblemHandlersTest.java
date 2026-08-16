@@ -59,8 +59,11 @@ class SecurityProblemHandlersTest {
     }
 
     @Test
-    void corsConfiguration_defaultOrigin_isExactAndCredentialSafe() {
+    void corsConfiguration_configuredOrigin_isExactAndCredentialSafe() {
+        // No default any more: the accepted origins differ on every machine, so they are supplied
+        // by FITNESS_CORS_ALLOWED_ORIGINS and the dev profile carries the local one.
         CorsProperties properties = new CorsProperties();
+        properties.setAllowedOrigins(java.util.List.of("http://localhost:5173"));
         SecurityConfiguration security = new SecurityConfiguration();
         UrlBasedCorsConfigurationSource source =
                 (UrlBasedCorsConfigurationSource) security.corsConfigurationSource(properties);

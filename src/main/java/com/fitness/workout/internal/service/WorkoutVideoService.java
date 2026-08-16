@@ -31,6 +31,7 @@ public class WorkoutVideoService {
     private final WorkoutStore store;
     private final WorkoutAccessRules access;
     private final MediaPort media;
+    private final com.fitness.configuration.properties.MediaProperties limits;
     private final Clock clock;
 
     @Transactional
@@ -77,25 +78,26 @@ public class WorkoutVideoService {
 
     private void requireWithinLimits(
             WorkoutSession session, UUID userId, MediaPort.VideoUploadRequest request) {
-        if (request.durationSec() > WorkoutLimits.MAX_VIDEO_DURATION_SEC) {
+        if (request.durationSec() > limits.videoMaxDurationSec()) {
             throw new BadRequestException(
                     ErrorCode.WORKOUT_VIDEO_LIMIT_REACHED,
-                    "A video may be at most " + WorkoutLimits.MAX_VIDEO_DURATION_SEC + " seconds long");
+                    "A video may be at most " + limits.videoMaxDurationSec() + " seconds long");
         }
-        if (request.sizeBytes() > WorkoutLimits.MAX_VIDEO_SIZE_BYTES) {
+        if (request.sizeBytes() > limits.videoMaxSizeBytes()) {
             throw new BadRequestException(
-                    ErrorCode.WORKOUT_VIDEO_LIMIT_REACHED, "The file is larger than the allowance");
+                    ErrorCode.WORKOUT_VIDEO_LIMIT_REACHED,
+                    "The file is larger than the allowance of " + limits.videoMaxSizeMb() + " MB");
         }
-        if (session.uploadedVideoCount() >= WorkoutLimits.MAX_VIDEOS_PER_SESSION) {
+        if (session.uploadedVideoCount() >= limits.videoPerWorkout()) {
             throw new ConflictException(
                     ErrorCode.WORKOUT_VIDEO_LIMIT_REACHED,
-                    "At most " + WorkoutLimits.MAX_VIDEOS_PER_SESSION + " videos per session");
+                    "At most " + limits.videoPerWorkout() + " videos per session");
         }
         Instant monthAgo = clock.instant().minus(30, ChronoUnit.DAYS);
-        if (store.countVideosSince(userId, monthAgo) >= WorkoutLimits.MAX_VIDEOS_PER_MONTH) {
+        if (store.countVideosSince(userId, monthAgo) >= limits.videoPerMonth()) {
             throw new ConflictException(
                     ErrorCode.WORKOUT_VIDEO_LIMIT_REACHED,
-                    "At most " + WorkoutLimits.MAX_VIDEOS_PER_MONTH + " videos per month");
+                    "At most " + limits.videoPerMonth() + " videos per month");
         }
     }
 }

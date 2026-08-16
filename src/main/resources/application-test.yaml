@@ -1,7 +1,12 @@
+# The test run. Not an environment: it never ships and never appears in a deployment. It supplies
+# the few values a context needs to come up so that no test carries a checked-in .env.
 spring:
   config:
     activate:
       on-profile: test
+  datasource:
+    username: ${FITNESS_DB_USER:fitness}
+    password: ${FITNESS_DB_PASSWORD:fitness-test-password}
   docker:
     compose:
       enabled: false
@@ -11,3 +16,25 @@ springdoc:
     enabled: false
   swagger-ui:
     enabled: false
+
+app:
+  url:
+    public-url: http://localhost:8080
+    frontend-url: http://localhost:5173
+  cors:
+    allowed-origins: http://localhost:5173
+  auth:
+    # Absent on purpose: the pair is generated in memory for the test run.
+    private-key-path: classpath:does-not-exist.pem
+    public-key-path: classpath:does-not-exist.pem
+  mail:
+    host: 127.0.0.1
+    port: 1025
+    from: no-reply@fitness.test
+    auth: false
+    starttls: false
+  storage:
+    endpoint: http://127.0.0.1:8333
+    bucket: fitness-media-test
+    access-key: test-access-key
+    secret-key: test-secret-key

@@ -44,7 +44,7 @@ class RefreshTokenRotationTest {
     void setUp() {
         AuthProperties properties = new AuthProperties(
                 "fitness-app", "fitness-api", Duration.ofMinutes(15), Duration.ofDays(30),
-                "./keys/app-private.pem", "./keys/app-public.pem", false);
+                "./keys/app-private.pem", "./keys/app-public.pem", "", "", false);
         service = new RefreshTokenService(
                 refreshTokens, sessions, jwtIssuer, properties, Clock.fixed(NOW, ZoneOffset.UTC));
         session = AuthSession.start(SESSION_ID, ACCOUNT_ID, "127.0.0.1", "JUnit", NOW);

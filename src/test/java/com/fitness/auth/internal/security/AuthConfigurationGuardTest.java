@@ -22,7 +22,7 @@ class AuthConfigurationGuardTest {
     @Test
     void autoVerifyInDevelopment_isAllowed() {
         MockEnvironment environment = new MockEnvironment();
-        environment.setActiveProfiles("local");
+        environment.setActiveProfiles("dev");
 
         assertThatCode(() -> new AuthConfigurationGuard(properties(true), environment).afterPropertiesSet())
                 .doesNotThrowAnyException();
@@ -45,6 +45,8 @@ class AuthConfigurationGuardTest {
                 Duration.ofDays(30),
                 "./keys/app-private.pem",
                 "./keys/app-public.pem",
+                "",
+                "",
                 devAutoVerifyEmail);
     }
 }
