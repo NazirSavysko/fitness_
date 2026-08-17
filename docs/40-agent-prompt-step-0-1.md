@@ -1,4 +1,15 @@
-# Agent Prompt — Step 0 & Step 1 (Skeleton + `user` module)
+# Agent Prompt — Step 0 & Step 1 (Skeleton + `auth` + `user`)
+
+**Версия 2.1 — авторизация своя, без Keycloak.**
+
+> **Порядок работы изменился.** Модуль `auth` вынесен в отдельный промпт — `docs/42-agent-prompt-auth.md`, там он описан подробнее. Правильная последовательность:
+>
+> 1. **Step 0** из этого документа — каркас проекта, **без** модуля `auth`;
+> 2. **промпт 42** — модуль `auth` целиком;
+> 3. **Step 1** из этого документа — модуль `user`.
+>
+> `auth` обязан быть раньше `user`: профиль создаётся в ответ на событие `AccountRegistered`.
+> Раздел «Step 0b: the `auth` module» ниже оставлен как краткая сводка — при работе руководствуйся промптом 42, он подробнее и новее.
 
 > Copy everything below the line into your AI coding agent, together with the `docs/` folder.
 > This task establishes the conventions that **every later module will copy**, so quality here matters more than speed.
@@ -31,7 +42,7 @@ The essentials:
 - No cyclic dependencies between modules.
 - Side effects between modules go through **events**, not direct calls.
 - Authorisation checks live in the module that owns the data, never in the controller and never in the client.
-- Passwords never pass through this application, not even for a moment. Keycloak owns them.
+- Authentication is **implemented by us**, in the `auth` module. See `docs/27-auth.md` — it is binding and detailed. There is no external identity provider.
 - The `ADMIN` role can never be obtained through self-registration.
 - Weights are always stored in kilograms; units are a display setting only.
 - User body weight is stored as a **history of measurements**, never a single field.
@@ -43,14 +54,30 @@ The essentials:
 ### In scope — Step 0: skeleton
 
 1. Gradle (Kotlin DSL) or Maven project, Spring Boot 4.1.x, Java 26.
-2. `docker-compose.yml` with PostgreSQL, Keycloak, and MinIO. Wired to Spring Boot's Docker Compose support so `bootRun` starts them.
-3. Keycloak realm bootstrap: realm, client, roles `USER`, `TRAINER`, `ADMIN`. Import a realm JSON file on container start — do not configure by hand.
-4. Spring Modulith set up, with a module-verification test that fails the build on boundary violations.
-5. Security: OAuth2 resource server validating Keycloak JWTs. Roles mapped from the token into Spring Security authorities.
-6. Global error handling returning RFC 9457 `ProblemDetail` with machine-readable error codes.
-7. Flyway configured, one schema per module.
-8. A working `GET /api/v1/me` endpoint returning the authenticated principal's id, email and roles.
-9. Testcontainers-based integration test setup.
+2. `docker-compose.yml` with PostgreSQL, MinIO and Mailpit. **No Keycloak.** Wired to Spring Boot's Docker Compose support so `bootRun` starts them.
+3. Spring Modulith set up, with a module-verification test that fails the build on boundary violations.
+4. Global error handling returning RFC 9457 `ProblemDetail` with machine-readable error codes.
+5. Flyway configured, one schema per module.
+6. springdoc-openapi with Swagger UI, including a way to paste a bearer token. **Until the frontend exists, Swagger UI is the only interface** — treat it as a deliverable, not a nicety.
+7. Testcontainers-based integration test setup.
+8. Virtual threads enabled.
+
+### In scope — Step 0b: the `auth` module
+
+Implement in full per `docs/27-auth.md`. This is now a substantial module, not a configuration detail. Read that document before writing a line.
+
+- Registration, login, logout, logout-everywhere.
+- Password hashing with `DelegatingPasswordEncoder`, BCrypt strength 12, minimum length 12, common-password rejection.
+- **Access token**: JWT signed **RS256**, 15 minutes, claims exactly as specified in §27.4 — including roles under `realm_access.roles`.
+- **JWKS endpoint** at `/.well-known/jwks.json`, publishing an array of keys with `kid`.
+- **The application validates its own tokens as an ordinary OAuth2 resource server**, configured via `jwk-set-uri` pointing at itself. This looks redundant and is the entire point: the verifying half must be written as though somebody else issued the token, so it survives a later move to Keycloak untouched.
+- **Refresh tokens**: opaque 32 random bytes, stored as a SHA-256 hash, 30 days, **rotated on every use**, reuse of a spent token revokes the whole chain.
+- Sessions: list active logins, terminate one or all.
+- One-time tokens for email verification, password reset and email change — hashed at rest, single use, TTLs per §27.6.
+- Brute-force protection per §27.7. Identical error message for unknown email and wrong password.
+- `JwtAuthenticationConverter` mapping `realm_access.roles` into `ROLE_` authorities.
+- Emails: **publish events only** (`AccountRegistered`, `PasswordResetRequested`, `EmailChangeRequested`). `notification` does not exist yet, so provide a development listener that logs the verification link, plus a profile-guarded flag that auto-verifies email in development. The flag must be off by default and impossible to enable in production.
+- All endpoints from §27.10.
 
 ### In scope — Step 1: the `user` module
 
@@ -79,7 +106,8 @@ Do not implement, stub, or scaffold: exercises, plans, workouts, coaching, chat,
 | Persistence | Spring Data JPA, Hibernate 7 |
 | Database | PostgreSQL 17 |
 | Migrations | Flyway |
-| Security | Spring Security, OAuth2 Resource Server (JWT), Keycloak as issuer |
+| Security | Spring Security, OAuth2 Resource Server (JWT). **We are our own issuer** — see `docs/27-auth.md` |
+| JWT / JWKS | Nimbus JOSE + JWT (already on the classpath via Spring Security OAuth2) |
 | Validation | Jakarta Bean Validation |
 | Boilerplate | Lombok (constrained — see §6.3) |
 | Testing | JUnit 5, AssertJ, Testcontainers, Spring Modulith test support |
@@ -225,7 +253,7 @@ Use them where they help, not to show off.
 
 ### 6.5 Naming
 
-- Interface names carry no `I` prefix and implementations no `Impl` suffix — name the implementation for what it is (`JpaUserRepository`, `KeycloakUserDirectory`).
+- Interface names carry no `I` prefix and implementations no `Impl` suffix — name the implementation for what it is (`JpaUserRepository`, `BCryptPasswordHasher`, `RsaJwtIssuer`).
 - Booleans read as questions: `acceptingClients`, `hasActiveTrainer`.
 - Enums are singular and upper snake case.
 - No abbreviations except widely understood ones.
@@ -282,13 +310,16 @@ Each is an annotation plus a `ConstraintValidator`, with a message key rather th
 
 ## 10. SECURITY
 
-- Keycloak is the issuer. This application is a **resource server** and validates JWTs — signature, expiry, issuer, audience.
-- Write a `JwtAuthenticationConverter` that maps Keycloak realm roles into `ROLE_` authorities.
+- **We issue and we verify, and the two halves must not know about each other.** The issuing half lives in `auth/internal`. The verifying half is a standard resource-server configuration pointed at our own JWKS endpoint. No shared object, no in-process shortcut, no "we already have the claims here so let's skip validation".
+- Validate signature, expiry, issuer and audience. All four.
+- Write a `JwtAuthenticationConverter` that maps `realm_access.roles` into `ROLE_` authorities.
+- Signing keys: RSA 2048. In development, generate once and persist to a file outside the repository; never commit a key. In production, read from environment or a secret store. JWKS always publishes an array with `kid`, even with one key.
 - Provide a `CurrentUser` abstraction in `shared/security` exposing the authenticated user id. Controllers and services take it as a parameter or read it from a small helper — do not scatter `SecurityContextHolder` calls through the codebase.
 - Authorisation lives in the service layer. Use method security (`@PreAuthorize`) for coarse role checks and explicit code for ownership checks.
-- The user id in our database **is** the Keycloak subject id. Do not maintain a mapping table.
-- On first authenticated request, if no profile row exists for the subject, create an empty one. Registration in Keycloak and profile creation here are separate events and must not be assumed simultaneous.
-- Reject any attempt to self-assign `ADMIN`, at the server, regardless of request content.
+- **The user id is our own UUID**, created by `auth` on registration. `user` receives it from the token and never generates its own. The `auth_account` table carries a nullable `external_subject` column, unused for now — it is the seam for a future identity provider.
+- `user` creates the profile in reaction to the `AccountRegistered` event, not inside the registration transaction. Registration and profile creation are separate concerns; `auth` must not know that profiles exist.
+- Reject any attempt to self-assign `ADMIN`, at the server, regardless of request content. The registration endpoint accepts no role parameter at all.
+- Never log passwords, tokens, one-time links or password hashes — including in validation-error output and exception messages.
 - CORS configured explicitly for the frontend origin. No wildcard with credentials.
 
 ---
@@ -313,8 +344,20 @@ Required, not optional. The build fails without them.
 2. **Domain unit tests** — no Spring context. Value object invariants, entity state transitions.
 3. **Service tests** — mocked repositories, focused on business rules.
 4. **Web slice tests** — `@WebMvcTest`, validation and error mapping.
-5. **Integration tests** — Testcontainers with real PostgreSQL and Keycloak. At minimum: authenticate, create a profile, add a weight measurement, read history back.
+5. **Integration tests** — Testcontainers with real PostgreSQL. At minimum: register, verify email, log in, call a protected endpoint, refresh, create a profile, add a weight measurement, read history back.
 6. **Migration test** — Flyway applies cleanly to an empty database.
+7. **Security tests — mandatory, this is hand-rolled authentication:**
+   - a token with a tampered payload is rejected;
+   - an expired token is rejected;
+   - a token signed with a different key is rejected;
+   - a token with the wrong audience is rejected;
+   - **replaying a spent refresh token revokes the whole chain**;
+   - after a password change, other sessions stop working;
+   - unknown email and wrong password produce byte-identical responses, including timing-insensitive wording;
+   - brute-force lockout triggers and releases;
+   - a one-time link cannot be used twice;
+   - an expired one-time link is rejected;
+   - `ADMIN` cannot be obtained through the registration endpoint under any payload.
 
 Test naming: `methodName_condition_expectedResult`. AssertJ assertions. No mocking of types you do not own.
 
@@ -343,8 +386,10 @@ Apply a pattern when there is real variation or a real boundary. **Do not apply 
 
 ## 14. DEFINITION OF DONE
 
-- [ ] `docker compose up` starts PostgreSQL, Keycloak and MinIO; the realm imports automatically.
+- [ ] `docker compose up` starts PostgreSQL, MinIO and Mailpit.
 - [ ] The application starts and connects to all of them.
+- [ ] Registration → email verification → login → protected call → refresh → logout works end to end through Swagger UI.
+- [ ] `/.well-known/jwks.json` returns a key array with `kid`, and the application validates its own tokens through it.
 - [ ] `GET /api/v1/me` returns the authenticated user's id, email and roles; returns 401 without a token.
 - [ ] Full profile, settings, weight history and trainer profile endpoints work end to end.
 - [ ] Flyway migrations apply to an empty database with no manual steps.
@@ -360,6 +405,11 @@ Apply a pattern when there is real variation or a real boundary. **Do not apply 
 Do not, under any circumstances:
 
 - introduce Kafka, message brokers, microservices or a separate API gateway;
+- add Keycloak or Spring Authorization Server — the decision is to hand-roll, and the migration path is documented;
+- sign tokens with HS256 or any shared secret;
+- put the profile into the token;
+- make the access token long-lived to avoid implementing refresh;
+- shortcut token validation because the issuing code is in the same process;
 - create packages or classes for modules outside this task's scope;
 - put business logic in controllers or in the frontend;
 - expose JPA entities through the API;
@@ -375,7 +425,7 @@ Do not, under any circumstances:
 
 If any of the following is unclear after reading `docs/`, **ask instead of assuming**:
 
-- the exact split between what Keycloak stores and what the `user` module stores;
+- the exact split between what `auth` stores and what `user` stores;
 - whether a field belongs to the profile or to settings;
 - how the trainer profile relates to the user profile (one table or two);
 - anything where two documents appear to contradict each other — report the contradiction rather than picking a side silently.
