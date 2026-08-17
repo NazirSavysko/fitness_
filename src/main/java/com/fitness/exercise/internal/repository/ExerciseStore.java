@@ -180,4 +180,13 @@ public class ExerciseStore {
     public void removeFavourite(UUID userId, UUID exerciseId) {
         favoriteRepository.deleteFavourite(new ExerciseFavoriteId(userId, exerciseId));
     }
+
+    /** Account deletion, docs/21 §21.1: this person's starred exercises are their own data. */
+    public int deleteFavouritesOf(UUID userId) {
+        return favoriteRepository.deleteAllOfUser(userId);
+    }
+
+    public List<UUID> findCustomIdsOwnedBy(UUID ownerUserId) {
+        return exerciseRepository.findCustomIdsOwnedBy(ownerUserId);
+    }
 }

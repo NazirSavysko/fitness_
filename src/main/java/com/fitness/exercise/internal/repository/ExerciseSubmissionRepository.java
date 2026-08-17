@@ -7,6 +7,9 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 
 interface ExerciseSubmissionRepository extends JpaRepository<ExerciseSubmission, UUID> {
 
@@ -21,4 +24,14 @@ interface ExerciseSubmissionRepository extends JpaRepository<ExerciseSubmission,
     Page<ExerciseSubmission> findAllByAuthorUserId(UUID authorUserId, Pageable pageable);
 
     Page<ExerciseSubmission> findAllByStatus(SubmissionStatus status, Pageable pageable);
+
+    /**
+     * Proposals this person made, removed with the account (docs/21 §21.1).
+     *
+     * <p>They also have to go before their exercises can be: a submission keys into the catalogue
+     * without a cascade, so a surviving row would block the delete.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from ExerciseSubmission submission where submission.authorUserId = :authorUserId")
+    int deleteAllOfAuthor(@Param("authorUserId") UUID authorUserId);
 }

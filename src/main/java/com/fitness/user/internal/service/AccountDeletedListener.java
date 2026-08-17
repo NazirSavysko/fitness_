@@ -10,7 +10,11 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.modulith.events.ApplicationModuleListener;
 import org.springframework.stereotype.Component;
 
-@Component
+/**
+ * Every module that erases data on {@code AccountDeleted} names one of these, so the bean name is
+ * given explicitly: four classes with the same simple name would otherwise collide during scanning.
+ */
+@Component("userAccountDeletedListener")
 public class AccountDeletedListener {
 
     private final UserProfileRepository profileRepository;

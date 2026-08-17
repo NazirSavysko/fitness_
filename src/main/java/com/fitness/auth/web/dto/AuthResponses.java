@@ -42,4 +42,11 @@ public final class AuthResponses {
             sessions = List.copyOf(sessions);
         }
     }
+
+    /**
+     * When the data actually goes. The client shows the date so a person can tell how long they have
+     * to change their mind (docs/03 §3.2).
+     */
+    public record DeletionScheduledResponse(Instant erasedAfter) {
+    }
 }

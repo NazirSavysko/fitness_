@@ -352,6 +352,7 @@ class ExerciseWebMvcTest {
                 true,
                 true,
                 false,
+                false,
                 version
         );
     }

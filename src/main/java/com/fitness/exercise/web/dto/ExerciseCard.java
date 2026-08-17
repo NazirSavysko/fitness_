@@ -29,6 +29,8 @@ public record ExerciseCard(
         boolean ownedByCurrentUser,
         boolean hidden,
         boolean favorite,
+        /** The exercise outlived the account that created it and is kept read-only (docs/21 §21.1). */
+        boolean authorDeleted,
         long version
 ) {
 

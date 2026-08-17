@@ -1,7 +1,7 @@
 @ApplicationModule(
         displayName = "Workout",
         allowedDependencies = {
-                "auth::api", "coaching::api",
+                "auth::api", "auth::events", "coaching::api",
                 "exercise::api", "exercise::spi",
                 "plan::api", "plan::spi",
                 "shared::error", "shared::validation"

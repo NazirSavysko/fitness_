@@ -30,4 +30,9 @@ interface ExerciseFavoriteRepository extends JpaRepository<ExerciseFavorite, Exe
     @Modifying(flushAutomatically = true)
     @Query("delete from ExerciseFavorite favourite where favourite.id = :id")
     int deleteFavourite(@Param("id") ExerciseFavoriteId id);
+
+    /** A person's starred exercises are their own data and go with the account (docs/21 §21.1). */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("delete from ExerciseFavorite favourite where favourite.id.userId = :userId")
+    int deleteAllOfUser(@Param("userId") UUID userId);
 }

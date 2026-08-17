@@ -71,11 +71,14 @@ class AuthWebMvcTest {
     private EmailVerificationService emailVerification;
 
     @jakarta.annotation.Resource
+    private com.fitness.auth.internal.service.AccountDeletionService accountDeletions;
+
+    @jakarta.annotation.Resource
     private WebApplicationContext applicationContext;
 
     @BeforeEach
     void setUp() {
-        reset(registrations, authentication, passwords, emailVerification);
+        reset(registrations, authentication, passwords, emailVerification, accountDeletions);
         mvc = MockMvcBuilders.webAppContextSetup(applicationContext)
                 .apply(springSecurity())
                 .addFilters(new RequestIdFilter())
@@ -113,6 +116,36 @@ class AuthWebMvcTest {
                                 .map(java.lang.reflect.RecordComponent::getName)
                                 .toList())
                 .containsExactly("email", "password");
+    }
+
+    /**
+     * docs/03 §3.2: asking to be deleted is accepted, not carried out. 202 rather than 204 says so,
+     * and the response carries the date the data actually goes so the client can name it.
+     */
+    @Test
+    void requestingAccountDeletionIsAcceptedAndClearsTheRefreshCookie() throws Exception {
+        java.time.Instant erasedAfter = java.time.Instant.parse("2026-09-16T10:00:00Z");
+        when(accountDeletions.requestDeletion(any())).thenReturn(erasedAfter);
+
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/api/v1/auth/account")
+                        .with(user("member")))
+                .andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.erasedAfter").value("2026-09-16T10:00:00Z"))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE,
+                        org.hamcrest.Matchers.containsString("Max-Age=0")));
+
+        verify(accountDeletions).requestDeletion(
+                UUID.fromString("10000000-0000-0000-0000-000000000001"));
+    }
+
+    @Test
+    void requestingAccountDeletionRequiresAuthentication() throws Exception {
+        mvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                        .delete("/api/v1/auth/account"))
+                .andExpect(status().isUnauthorized());
+
+        verify(accountDeletions, never()).requestDeletion(any());
     }
 
     @Test
@@ -255,6 +288,11 @@ class AuthWebMvcTest {
         @Bean
         SessionService sessionService() {
             return mock(SessionService.class);
+        }
+
+        @Bean
+        com.fitness.auth.internal.service.AccountDeletionService accountDeletionService() {
+            return mock(com.fitness.auth.internal.service.AccountDeletionService.class);
         }
 
         @Bean

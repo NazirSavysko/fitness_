@@ -44,4 +44,9 @@ public class ExerciseSubmissionStore {
     public Page<ExerciseSubmission> findPending(Pageable pageable) {
         return repository.findAllByStatus(SubmissionStatus.PENDING, pageable);
     }
+
+    /** Account deletion, docs/21 §21.1: the proposals this person made go with the account. */
+    public int deleteAllOfAuthor(UUID authorUserId) {
+        return repository.deleteAllOfAuthor(authorUserId);
+    }
 }

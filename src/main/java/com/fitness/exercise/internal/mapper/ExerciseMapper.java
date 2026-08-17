@@ -105,6 +105,7 @@ public final class ExerciseMapper {
                 exercise.isCustom(),
                 ownedByCurrentUser,
                 exercise.isHidden(),
+                exercise.isAuthorDeleted(),
                 exercise.version()
         );
     }

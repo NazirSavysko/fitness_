@@ -13,6 +13,7 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.repository.query.Param;
@@ -116,4 +117,12 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
             """)
     long countForPlanDayWithStatus(
             @Param("planDayId") UUID planDayId, @Param("status") WorkoutStatus status);
+
+    /**
+     * Every session this person recorded, for docs/21 §21.1. Blocks, exercises, sets, steps and
+     * attached video rows follow through the cascades declared in the schema.
+     */
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("DELETE FROM WorkoutSession session WHERE session.userId = :userId")
+    int deleteAllOfUser(@Param("userId") UUID userId);
 }

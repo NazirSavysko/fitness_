@@ -36,6 +36,11 @@ public class PlanStore {
         return plans.findById(planId);
     }
 
+    /** Every programme this person owns, removed on account deletion (docs/21 §21.1). */
+    public int deleteAllOwnedBy(UUID ownerUserId) {
+        return plans.deleteAllOwnedBy(ownerUserId);
+    }
+
     /** A fully materialised programme: five levels, six queries, no lazy reference left behind. */
     public Optional<TrainingPlan> loadTree(UUID planId) {
         Optional<TrainingPlan> root = plans.findTreeRoot(planId);

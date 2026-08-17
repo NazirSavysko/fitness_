@@ -57,4 +57,8 @@ public final class AuthErrors {
     public static NotFoundException accountNotFound() {
         return new NotFoundException(ErrorCode.ACCOUNT_NOT_FOUND, "Account was not found");
     }
+
+    public static ConflictException deletionNotAllowed(String reason) {
+        return new ConflictException(ErrorCode.ACCOUNT_DELETION_NOT_ALLOWED, reason);
+    }
 }

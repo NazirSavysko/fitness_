@@ -30,6 +30,8 @@ public record ExerciseCardView(
         boolean custom,
         boolean ownedByCurrentUser,
         boolean hidden,
+        /** docs/21 §21.1: the author's account was erased and this exercise was kept because it is used. */
+        boolean authorDeleted,
         long version
 ) {
 }

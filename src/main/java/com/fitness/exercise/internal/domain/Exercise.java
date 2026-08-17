@@ -99,6 +99,9 @@ public class Exercise {
     @Column(name = "is_hidden", nullable = false)
     private boolean hidden;
 
+    @Column(name = "author_deleted", nullable = false)
+    private boolean authorDeleted;
+
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
@@ -327,6 +330,23 @@ public class Exercise {
             throw new IllegalStateException("Exercise is not hidden");
         }
         hidden = false;
+        touch(now);
+    }
+
+    /**
+     * docs/21 §21.1: the author's account was erased, but this exercise is used in somebody else's
+     * programme or history, so it survives with a mark rather than being deleted.
+     *
+     * <p>It is hidden at the same time, which is exactly the behaviour docs/04 §4.7 defines for a
+     * hidden exercise: gone from search and from the builder, still fully readable everywhere it is
+     * already used. Nobody's training history loses a row because its author closed their account.
+     */
+    public void markAuthorDeleted(Instant now) {
+        if (authorDeleted) {
+            return;
+        }
+        authorDeleted = true;
+        hidden = true;
         touch(now);
     }
 

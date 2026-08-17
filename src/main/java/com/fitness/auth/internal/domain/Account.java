@@ -38,7 +38,18 @@ public class Account {
     @Column(name = "id", nullable = false, updatable = false)
     private UUID id;
 
-    @Column(name = "email", nullable = false, length = 254)
+    /**
+     * docs/27 §27.8 specifies {@code citext}, so the database itself enforces case-insensitive
+     * uniqueness rather than trusting every write to normalise first.
+     *
+     * <p>{@code columnDefinition} is what lets schema validation pass. PostgreSQL reports an
+     * extension type over JDBC as {@code OTHER} rather than {@code VARCHAR}, and Hibernate falls back
+     * to comparing the declared type <em>name</em> when the codes disagree — so the name has to be
+     * stated, and the extension has to live somewhere the name is reported unqualified. The binding
+     * stays an ordinary string, which is what makes {@code email = ?} work: {@code citext} compares
+     * against text with its own operator.
+     */
+    @Column(name = "email", nullable = false, length = 254, columnDefinition = "citext")
     private String email;
 
     @Column(name = "email_verified", nullable = false)
@@ -161,11 +172,39 @@ public class Account {
         touch(now);
     }
 
+    /**
+     * docs/14 §14.1: only an active account may ask to be deleted. A blocked account has to be
+     * unblocked first, and an account already on its way out does not get its thirty days restarted
+     * by asking twice.
+     */
     public void requestDeletion(Instant now) {
+        if (status != AccountStatus.ACTIVE) {
+            throw new IllegalStateException(
+                    "Only an active account can request deletion, but this one is " + status);
+        }
         status = AccountStatus.DELETION_REQUESTED;
         deletionRequestedAt = now;
-        blockedReason = null;
         touch(now);
+    }
+
+    /**
+     * The end of the road. docs/14 §14.1 gives {@code DELETED} no transitions out of it, so this is
+     * the one state change that cannot be undone.
+     */
+    public void markDeleted(Instant now) {
+        if (status != AccountStatus.DELETION_REQUESTED) {
+            throw new IllegalStateException(
+                    "Only an account awaiting deletion can be deleted, but this one is " + status);
+        }
+        status = AccountStatus.DELETED;
+        touch(now);
+    }
+
+    /** True once the grace period of docs/03 §3.2 has run out for this account. */
+    public boolean isDeletableAt(Instant cutoff) {
+        return status == AccountStatus.DELETION_REQUESTED
+                && deletionRequestedAt != null
+                && !deletionRequestedAt.isAfter(cutoff);
     }
 
     /** {@code PENDING_VERIFICATION} may sign in; what it may then reach is decided by authorities. */

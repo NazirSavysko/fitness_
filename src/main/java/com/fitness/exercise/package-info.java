@@ -1,6 +1,8 @@
 @ApplicationModule(
         displayName = "Exercise",
-        allowedDependencies = {"auth::api", "shared::error", "shared::validation"}
+        allowedDependencies = {
+                "auth::api", "auth::events", "shared::error", "shared::validation"
+        }
 )
 @NullMarked
 package com.fitness.exercise;

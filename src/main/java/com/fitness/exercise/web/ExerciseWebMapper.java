@@ -115,6 +115,7 @@ final class ExerciseWebMapper {
                 view.ownedByCurrentUser(),
                 view.hidden(),
                 view.favourite(),
+                view.authorDeleted(),
                 view.version()
         );
     }

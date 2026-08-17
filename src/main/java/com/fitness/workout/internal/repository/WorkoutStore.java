@@ -158,9 +158,21 @@ public class WorkoutStore {
         return records.findByUserIdAndExerciseId(userId, exerciseId);
     }
 
-    /** Used only by the backfill, which rebuilds a person's records from scratch. */
+    /** Used by the backfill, which rebuilds a person's records from scratch, and by account deletion. */
     public void deletePersonalRecords(UUID userId) {
         records.deleteByUserId(userId);
+    }
+
+    /**
+     * Everything this person trained, removed on account deletion (docs/21 §21.1).
+     *
+     * <p>Records go first. {@code personal_record} points at the set that produced it with {@code ON
+     * DELETE SET NULL}, so removing sessions first would leave the records behind with a dangling
+     * origin rather than removing them.
+     */
+    public int deleteAllOfUser(UUID userId) {
+        records.deleteByUserId(userId);
+        return sessions.deleteAllOfUser(userId);
     }
 
     /** Recorded sessions, oldest first, so the backfill replays history in the order it happened. */

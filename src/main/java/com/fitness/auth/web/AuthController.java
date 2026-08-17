@@ -2,6 +2,7 @@ package com.fitness.auth.web;
 
 import com.fitness.auth.api.CurrentUser;
 import com.fitness.auth.api.CurrentUserProvider;
+import com.fitness.auth.internal.service.AccountDeletionService;
 import com.fitness.auth.internal.service.AccountRegistrationService;
 import com.fitness.auth.internal.service.AuthErrors;
 import com.fitness.auth.internal.service.AuthenticationService;
@@ -18,12 +19,14 @@ import com.fitness.auth.web.dto.AuthRequests.ResendVerificationRequest;
 import com.fitness.auth.web.dto.AuthRequests.ResetPasswordRequest;
 import com.fitness.auth.web.dto.AuthRequests.VerifyEmailRequest;
 import com.fitness.auth.web.dto.AuthResponses.AccessTokenResponse;
+import com.fitness.auth.web.dto.AuthResponses.DeletionScheduledResponse;
 import com.fitness.auth.web.dto.AuthResponses.RegisteredResponse;
 import com.fitness.auth.web.dto.AuthResponses.SessionListResponse;
 import com.fitness.auth.web.dto.AuthResponses.SessionResponse;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
@@ -49,6 +52,7 @@ public class AuthController {
     private final EmailVerificationService emailVerification;
     private final PasswordService passwords;
     private final SessionService sessions;
+    private final AccountDeletionService accountDeletions;
     private final RefreshTokenService refreshTokens;
     private final RefreshTokenCookies cookies;
     private final CurrentUserProvider currentUsers;
@@ -166,6 +170,22 @@ public class AuthController {
     public ResponseEntity<Void> terminateSession(@PathVariable UUID sessionId) {
         sessions.terminate(currentUser().userId(), sessionId);
         return ResponseEntity.noContent().build();
+    }
+
+    /**
+     * Requests deletion of the caller's own account (docs/03 §3.2).
+     *
+     * <p>202 rather than 204: nothing has been erased yet. The account stops being usable at once,
+     * but the data survives the thirty-day grace period, and the response carries the date it runs
+     * out so the client can say when rather than "soon". Cancelling within that window goes through
+     * an administrator (docs/03 §3.2, docs/13 §13.1) and arrives with the {@code admin} module.
+     */
+    @DeleteMapping(path = "/account", version = "1")
+    public ResponseEntity<DeletionScheduledResponse> requestAccountDeletion() {
+        Instant erasedAfter = accountDeletions.requestDeletion(currentUser().userId());
+        return ResponseEntity.accepted()
+                .header(HttpHeaders.SET_COOKIE, cookies.clear().toString())
+                .body(new DeletionScheduledResponse(erasedAfter));
     }
 
     private ResponseEntity<AccessTokenResponse> tokenResponse(IssuedTokenPair tokens) {
