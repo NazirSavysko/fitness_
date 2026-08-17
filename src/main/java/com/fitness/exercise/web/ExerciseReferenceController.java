@@ -1,5 +1,6 @@
 package com.fitness.exercise.web;
 
+import com.fitness.shared.web.PageResponse;
 import com.fitness.exercise.internal.service.ExerciseReferenceService;
 import com.fitness.exercise.web.dto.EquipmentResponse;
 import com.fitness.exercise.web.dto.MuscleGroupResponse;

@@ -4,7 +4,7 @@
                 "auth::api", "auth::events", "coaching::api",
                 "exercise::api", "exercise::spi",
                 "plan::api", "plan::spi",
-                "shared::error", "shared::validation"
+                "shared::error", "shared::validation", "shared::web"
         }
 )
 @NullMarked

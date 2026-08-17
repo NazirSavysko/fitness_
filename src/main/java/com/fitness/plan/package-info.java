@@ -2,7 +2,7 @@
         displayName = "Plan",
         allowedDependencies = {
                 "auth::api", "auth::events", "coaching::api", "exercise::api",
-                "shared::error", "shared::validation"
+                "shared::error", "shared::validation", "shared::web"
         }
 )
 @NullMarked

@@ -1,7 +1,7 @@
 @ApplicationModule(
         displayName = "Exercise",
         allowedDependencies = {
-                "auth::api", "auth::events", "shared::error", "shared::validation"
+                "auth::api", "auth::events", "shared::error", "shared::validation", "shared::web"
         }
 )
 @NullMarked

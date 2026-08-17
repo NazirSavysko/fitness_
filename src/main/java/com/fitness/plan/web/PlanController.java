@@ -1,5 +1,6 @@
 package com.fitness.plan.web;
 
+import com.fitness.shared.web.PageResponse;
 import com.fitness.plan.internal.service.PlanService;
 import com.fitness.plan.internal.service.PlanTemplateService;
 import com.fitness.plan.web.dto.PlanRequests;

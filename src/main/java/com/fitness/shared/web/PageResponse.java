@@ -1,8 +1,9 @@
-package com.fitness.exercise.web;
+package com.fitness.shared.web;
 
 import java.util.List;
 import org.springframework.data.domain.Page;
 
+/** docs/31 item 46: every list is served a page at a time. */
 public record PageResponse<T>(
         List<T> items,
         int page,
@@ -26,5 +27,4 @@ public record PageResponse<T>(
                 source.hasNext()
         );
     }
-
 }

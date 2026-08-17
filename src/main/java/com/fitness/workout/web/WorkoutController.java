@@ -1,5 +1,6 @@
 package com.fitness.workout.web;
 
+import com.fitness.shared.web.PageResponse;
 import com.fitness.workout.api.WorkoutStatus;
 import com.fitness.workout.api.WorkoutSummary;
 import com.fitness.workout.internal.service.IngestionOutcome;

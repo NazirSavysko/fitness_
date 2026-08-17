@@ -1,5 +1,6 @@
 package com.fitness.exercise.web;
 
+import com.fitness.shared.web.PageResponse;
 import com.fitness.exercise.internal.service.ExerciseAdminService;
 import com.fitness.exercise.internal.service.SubmissionReviewDecision;
 import com.fitness.exercise.internal.service.SubmissionReviewView;

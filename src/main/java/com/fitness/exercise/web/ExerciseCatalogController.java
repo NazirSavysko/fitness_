@@ -1,5 +1,6 @@
 package com.fitness.exercise.web;
 
+import com.fitness.shared.web.PageResponse;
 import com.fitness.exercise.internal.domain.Difficulty;
 import com.fitness.exercise.internal.domain.ExerciseCharacter;
 import com.fitness.exercise.internal.service.ExerciseCatalogService;

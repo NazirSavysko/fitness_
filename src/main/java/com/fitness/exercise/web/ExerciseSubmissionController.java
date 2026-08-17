@@ -1,5 +1,6 @@
 package com.fitness.exercise.web;
 
+import com.fitness.shared.web.PageResponse;
 import com.fitness.exercise.internal.service.SubmissionService;
 import com.fitness.exercise.web.dto.ExerciseSubmissionResponse;
 import jakarta.validation.constraints.Max;
