@@ -21,9 +21,14 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+/**
+ * Not {@code final}: the {@code @Transactional} methods below need a proxy, and Boot proxies by
+ * subclassing, which a final class makes impossible. A final class here stops the whole application
+ * from starting.
+ */
 @Component
 @RequiredArgsConstructor
-final class JpaSeedExerciseWriter implements SeedExerciseWriter {
+class JpaSeedExerciseWriter implements SeedExerciseWriter {
 
     private final ExerciseStore store;
     private final ExerciseReferenceService references;

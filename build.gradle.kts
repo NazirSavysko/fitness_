@@ -37,6 +37,11 @@ dependencies {
 
     runtimeOnly("org.springframework.modulith:spring-modulith-runtime")
 
+    // Boot 4 split autoconfiguration into per-technology modules: flyway-core is the migration
+    // engine, spring-boot-flyway is what makes Boot run it on startup. Without the second one
+    // nothing reads spring.flyway.*, ModuleMigrationCallback never fires, and the application
+    // cannot start against an empty database because ddl-auto is validate.
+    implementation("org.springframework.boot:spring-boot-flyway")
     implementation("org.flywaydb:flyway-core")
     runtimeOnly("org.flywaydb:flyway-database-postgresql")
     runtimeOnly("org.postgresql:postgresql")

@@ -12,7 +12,7 @@ import org.springframework.stereotype.Component;
  * <p>It delegates and nothing more: the check itself, and its cache, live in {@code coaching},
  * which is the only module that knows when the answer changes (docs/02 §2.4).
  */
-@Component
+@Component("planCoachingAdapter")
 @RequiredArgsConstructor
 public class CoachingAdapter implements CoachingPort {
 

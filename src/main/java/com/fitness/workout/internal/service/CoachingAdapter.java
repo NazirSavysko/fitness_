@@ -10,7 +10,7 @@ import org.springframework.stereotype.Component;
  * The real answer to the questions {@code workout} has been asking a stand-in until now: who may
  * read somebody else's history, and whether there is a trainer to show a video to.
  */
-@Component
+@Component("workoutCoachingAdapter")
 @RequiredArgsConstructor
 public class CoachingAdapter implements CoachingPort {
 

@@ -75,7 +75,11 @@ spring:
   modulith:
     detection-strategy: explicitly-annotated
     runtime:
-      flyway-enabled: true
+      # Off deliberately. Modulith 2.1 ships a FlywayMigrationStrategy of its own that drives
+      # per-module migrations by its own convention; enabling it replaces Boot's plain migrate()
+      # and this project's ModuleMigrationCallback never gets the AFTER_MIGRATE event, so no module
+      # table is ever created. One mechanism or the other, not both — and the callback is ours.
+      flyway-enabled: false
       verification-enabled: true
     events:
       jdbc:
