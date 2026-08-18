@@ -150,12 +150,12 @@ class TrainerDirectoryIntegrationTest {
     private UUID seedTrainer(String first, String last, boolean accepting, UUID specialization) {
         UUID userId = UUID.randomUUID();
         jdbc.update("""
-                INSERT INTO user_data.user_profile (id, first_name, last_name, gender)
-                VALUES (?, ?, ?, 'UNSPECIFIED')
+                INSERT INTO user_data.user_profile (id, first_name, last_name, gender, created_at, updated_at)
+                VALUES (?, ?, ?, 'UNSPECIFIED', now(), now())
                 """, userId, first, last);
         jdbc.update("""
-                INSERT INTO user_data.trainer_profile (user_id, accepting_clients)
-                VALUES (?, ?)
+                INSERT INTO user_data.trainer_profile (user_id, accepting_clients, created_at, updated_at)
+                VALUES (?, ?, now(), now())
                 """, userId, accepting);
         jdbc.update("""
                 INSERT INTO user_data.trainer_profile_specialization (trainer_user_id, specialization_id)

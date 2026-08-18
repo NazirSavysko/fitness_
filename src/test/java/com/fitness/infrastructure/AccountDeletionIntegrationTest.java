@@ -165,19 +165,19 @@ class AccountDeletionIntegrationTest {
         provisioning.ensureProvisioned(userId);
         assertThat(count("user_data.user_profile", "id", userId)).isEqualTo(1);
         jdbc.update("""
-                INSERT INTO user_data.user_settings (user_id, language, timezone)
-                VALUES (?, 'en', 'Europe/Kyiv')
+                INSERT INTO user_data.user_settings (user_id, language, timezone, updated_at)
+                VALUES (?, 'en', 'Europe/Kyiv', now())
                 ON CONFLICT (user_id) DO NOTHING
                 """, userId);
         jdbc.update("""
-                INSERT INTO user_data.user_weight_measurement (id, user_id, weight_kg, measured_at)
-                VALUES (?, ?, 82.5, now())
+                INSERT INTO user_data.user_weight_measurement (id, user_id, weight_kg, measured_at, created_at)
+                VALUES (?, ?, 82.5, now(), now())
                 """, UUID.randomUUID(), userId);
 
         jdbc.update("""
                 INSERT INTO plan_data.training_plan
-                    (id, owner_user_id, author_user_id, name, kind, status)
-                VALUES (?, ?, ?, 'Upper-lower', 'PERSONAL', 'ACTIVE')
+                    (id, owner_user_id, author_user_id, name, kind, status, created_at, updated_at)
+                VALUES (?, ?, ?, 'Upper-lower', 'PERSONAL', 'ACTIVE', now(), now())
                 """, UUID.randomUUID(), userId, userId);
 
         UUID exerciseId = seedPersonalExercise(userId, "Personal press " + UUID.randomUUID());
@@ -187,8 +187,8 @@ class AccountDeletionIntegrationTest {
                 """, userId, exerciseId);
         jdbc.update("""
                 INSERT INTO exercise_data.exercise_submission
-                    (id, exercise_id, author_user_id, status)
-                VALUES (?, ?, ?, 'PENDING')
+                    (id, exercise_id, author_user_id, status, created_at, updated_at)
+                VALUES (?, ?, ?, 'PENDING', now(), now())
                 """, UUID.randomUUID(), exerciseId, userId);
 
         // The session records a catalogue exercise, deliberately not the person's own one: their
@@ -208,8 +208,8 @@ class AccountDeletionIntegrationTest {
         jdbc.update("""
                 INSERT INTO exercise_data.exercise
                     (id, base_language, name, primary_muscle_id, measurement_type,
-                     is_custom, owner_user_id, is_hidden)
-                VALUES (?, 'en', ?, ?, 'WEIGHT_REPS', TRUE, ?, FALSE)
+                     is_custom, owner_user_id, is_hidden, created_at, updated_at)
+                VALUES (?, 'en', ?, ?, 'WEIGHT_REPS', TRUE, ?, FALSE, now(), now())
                 """, exerciseId, name, CHEST, ownerUserId);
         return exerciseId;
     }
@@ -224,9 +224,9 @@ class AccountDeletionIntegrationTest {
         jdbc.update("""
                 INSERT INTO workout_data.workout_session
                     (id, user_id, day_name, status, started_at, finished_at,
-                     user_timezone, workout_date)
+                     user_timezone, workout_date, created_at, updated_at)
                 VALUES (?, ?, 'Day A', 'COMPLETED', now() - interval '2 hours', now(),
-                        'Europe/Kyiv', current_date)
+                        'Europe/Kyiv', current_date, now(), now())
                 """, sessionId, userId);
         jdbc.update("""
                 INSERT INTO workout_data.workout_block
