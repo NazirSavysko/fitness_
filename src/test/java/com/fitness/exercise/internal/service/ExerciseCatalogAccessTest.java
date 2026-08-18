@@ -18,7 +18,7 @@ import com.fitness.exercise.internal.domain.ExerciseName;
 import com.fitness.exercise.internal.domain.MuscleGroup;
 import com.fitness.exercise.internal.repository.ExerciseStore;
 import com.fitness.exercise.internal.repository.ExerciseSubmissionStore;
-import com.fitness.exercise.spi.ExerciseUsagePort;
+import com.fitness.exercise.spi.ExerciseUsageSource;
 import com.fitness.shared.error.ConflictException;
 import com.fitness.shared.error.ForbiddenException;
 import com.fitness.shared.error.NotFoundException;
@@ -46,7 +46,7 @@ class ExerciseCatalogAccessTest {
         ExerciseStore store = mock(ExerciseStore.class);
         when(store.search(any(), any(), any())).thenReturn(Page.empty());
         ExerciseCatalogService service = service(currentUsers, store,
-                mock(ExerciseSubmissionStore.class), mock(ExerciseUsagePort.class));
+                mock(ExerciseSubmissionStore.class), mock(ExerciseUsage.class));
         ExerciseSearchQuery query = new ExerciseSearchQuery(
                 null, null, Set.of(), null, null, false, false, "en");
 
@@ -63,7 +63,7 @@ class ExerciseCatalogAccessTest {
         when(currentUsers.requireCurrentUser()).thenReturn(user);
         ExerciseStore store = mock(ExerciseStore.class);
         ExerciseCatalogService service = service(currentUsers, store,
-                mock(ExerciseSubmissionStore.class), mock(ExerciseUsagePort.class));
+                mock(ExerciseSubmissionStore.class), mock(ExerciseUsage.class));
         UUID exerciseId = UUID.randomUUID();
 
         when(store.findOwnedById(exerciseId, user.userId())).thenReturn(Optional.empty());
@@ -85,18 +85,19 @@ class ExerciseCatalogAccessTest {
         when(currentUsers.requireCurrentUser()).thenReturn(user);
         ExerciseStore store = mock(ExerciseStore.class);
         ExerciseSubmissionStore submissions = mock(ExerciseSubmissionStore.class);
-        ExerciseUsagePort usage = mock(ExerciseUsagePort.class);
+        ExerciseUsage usage = mock(ExerciseUsage.class);
         ExerciseCatalogService service = service(currentUsers, store, submissions, usage);
         UUID exerciseId = UUID.randomUUID();
         Exercise owned = personal(exerciseId, user.userId());
         when(store.findOwnedById(exerciseId, user.userId())).thenReturn(Optional.of(owned));
-        when(usage.isUsed(exerciseId)).thenReturn(true);
+        when(usage.sourcesUsing(exerciseId))
+                .thenReturn(Set.of(ExerciseUsageSource.TRAINING_PROGRAMME));
 
         assertThatThrownBy(() -> service.deletePersonal(exerciseId, 0))
                 .isInstanceOf(ConflictException.class);
         verify(store, never()).delete(any());
 
-        when(usage.isUsed(exerciseId)).thenReturn(false);
+        when(usage.sourcesUsing(exerciseId)).thenReturn(Set.of());
         when(submissions.hasAny(exerciseId)).thenReturn(true);
         assertThatThrownBy(() -> service.deletePersonal(exerciseId, 0))
                 .isInstanceOf(ConflictException.class);
@@ -126,7 +127,7 @@ class ExerciseCatalogAccessTest {
             CurrentUserProvider currentUsers,
             ExerciseStore store,
             ExerciseSubmissionStore submissions,
-            ExerciseUsagePort usage
+            ExerciseUsage usage
     ) {
         return new ExerciseCatalogService(
                 currentUsers,

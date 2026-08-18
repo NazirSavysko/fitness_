@@ -7,7 +7,7 @@ import com.fitness.exercise.internal.domain.ExerciseName;
 import com.fitness.exercise.internal.domain.MuscleGroup;
 import com.fitness.exercise.internal.repository.ExerciseStore;
 import com.fitness.exercise.internal.service.ExerciseReferenceService;
-import com.fitness.exercise.spi.ExerciseUsagePort;
+import com.fitness.exercise.internal.service.ExerciseUsage;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.Collection;
@@ -32,7 +32,7 @@ class JpaSeedExerciseWriter implements SeedExerciseWriter {
 
     private final ExerciseStore store;
     private final ExerciseReferenceService references;
-    private final ExerciseUsagePort usage;
+    private final ExerciseUsage usage;
     private final Clock clock;
 
     @Override
@@ -88,7 +88,7 @@ class JpaSeedExerciseWriter implements SeedExerciseWriter {
         if (sameDefinition(exercise, command, primary, secondary, equipment)) {
             return new SeedWriteResult(exercise.getId(), SeedWriteResult.Outcome.UNCHANGED);
         }
-        apply(exercise, command, primary, secondary, equipment, usage.isUsed(exercise.getId()), clock.instant());
+        apply(exercise, command, primary, secondary, equipment, usage.isUsedAnywhere(exercise.getId()), clock.instant());
         store.save(exercise);
         return new SeedWriteResult(exercise.getId(), SeedWriteResult.Outcome.UPDATED);
     }

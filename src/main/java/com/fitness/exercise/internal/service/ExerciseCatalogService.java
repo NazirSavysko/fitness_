@@ -7,7 +7,7 @@ import com.fitness.exercise.internal.domain.Exercise;
 import com.fitness.exercise.internal.mapper.ExerciseMapper;
 import com.fitness.exercise.internal.repository.ExerciseStore;
 import com.fitness.exercise.internal.repository.ExerciseSubmissionStore;
-import com.fitness.exercise.spi.ExerciseUsagePort;
+import com.fitness.exercise.spi.ExerciseUsageSource;
 import com.fitness.shared.error.BadRequestException;
 import com.fitness.shared.error.ConflictException;
 import com.fitness.shared.error.ErrorCode;
@@ -33,7 +33,7 @@ public class ExerciseCatalogService {
     private final ExerciseStore store;
     private final ExerciseSubmissionStore submissions;
     private final ExerciseMutationSupport mutations;
-    private final ExerciseUsagePort usage;
+    private final ExerciseUsage usage;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
@@ -138,14 +138,15 @@ public class ExerciseCatalogService {
     }
 
     private void requirePhysicallyDeletable(Exercise exercise) {
-        boolean referenced = usage.isUsed(exercise.getId())
+        Set<ExerciseUsageSource> sources = usage.sourcesUsing(exercise.getId());
+        boolean referenced = !sources.isEmpty()
                 || submissions.hasAny(exercise.getId())
                 || store.hasInboundAlternativeReference(exercise.getId());
         try {
             exercise.requireDeletable(referenced);
         } catch (IllegalStateException exception) {
             throw new ConflictException(ErrorCode.EXERCISE_IN_USE,
-                    "A referenced exercise can only be hidden");
+                    ExerciseUsageReport.refusal(sources));
         }
     }
 

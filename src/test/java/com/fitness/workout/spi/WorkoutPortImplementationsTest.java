@@ -3,6 +3,7 @@ package com.fitness.workout.spi;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fitness.exercise.spi.ExerciseUsagePort;
+import com.fitness.exercise.spi.ExerciseUsageSource;
 import com.fitness.workout.spi.temporary.TemporaryPortImplementation;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -33,15 +34,53 @@ class WorkoutPortImplementationsTest {
         assertThat(implementation.getAnnotation(TemporaryPortImplementation.class)).isNull();
     }
 
+    /**
+     * docs/04 §4.7. This port is deliberately answered by more than one module, and that is the
+     * whole point of it: {@code exercise} sits below both {@code plan} and {@code workout} and
+     * cannot ask either of them anything.
+     *
+     * <p>It used to have a single implementation, here in {@code workout}, which meant it answered
+     * for recorded sessions only. An exercise planned in a programme was invisible to the catalogue
+     * and its deletion was refused by a foreign key, reported to the person as a bare conflict.
+     *
+     * <p>So this asserts the opposite of what it once did: both modules contribute, each names a
+     * distinct source, and neither is a stand-in.
+     */
     @Test
-    void exerciseUsageIsAnsweredForRealAndTheStandInIsGone() {
-        Class<?> implementation = onlyImplementationOf(ExerciseUsagePort.class);
+    void exerciseUsageIsAnsweredByEveryModuleThatCanHoldAReference() {
+        Set<Class<?>> implementations = implementationsOf(ExerciseUsagePort.class);
 
-        assertThat(implementation.getName())
-                .isEqualTo("com.fitness.workout.internal.service.ExerciseUsageAdapter");
-        assertThat(implementation.getAnnotation(TemporaryPortImplementation.class)).isNull();
-        assertThat(implementation.getAnnotation(
-                com.fitness.plan.spi.temporary.TemporaryPortImplementation.class)).isNull();
+        assertThat(implementations).extracting(Class::getName).containsExactlyInAnyOrder(
+                "com.fitness.workout.internal.service.ExerciseUsageAdapter",
+                "com.fitness.plan.internal.service.ExerciseUsageAdapter");
+        assertThat(implementations).allSatisfy(implementation -> {
+            assertThat(implementation.getAnnotation(TemporaryPortImplementation.class)).isNull();
+            assertThat(implementation.getAnnotation(
+                    com.fitness.plan.spi.temporary.TemporaryPortImplementation.class)).isNull();
+        });
+    }
+
+    /** Two contributors reporting the same source would make the combined answer ambiguous. */
+    @Test
+    void everyExerciseUsageContributorNamesADistinctSource() {
+        Set<ExerciseUsageSource> sources = implementationsOf(ExerciseUsagePort.class).stream()
+                .map(WorkoutPortImplementationsTest::sourceOf)
+                .collect(Collectors.toSet());
+
+        assertThat(sources).containsExactlyInAnyOrder(
+                ExerciseUsageSource.RECORDED_SESSION, ExerciseUsageSource.TRAINING_PROGRAMME);
+    }
+
+    private static ExerciseUsageSource sourceOf(Class<?> implementation) {
+        try {
+            // Instantiated without its repository: source() must not touch one.
+            return ((ExerciseUsagePort) implementation
+                    .getDeclaredConstructor(implementation.getDeclaredFields()[0].getType())
+                    .newInstance(new Object[]{null})).source();
+        } catch (ReflectiveOperationException exception) {
+            throw new AssertionError(
+                    "Could not read the source of " + implementation.getName(), exception);
+        }
     }
 
     private static void assertStandIn(Class<?> port, String replacedBy) {
@@ -55,19 +94,23 @@ class WorkoutPortImplementationsTest {
     }
 
     private static Class<?> onlyImplementationOf(Class<?> port) {
-        ClassPathScanningCandidateComponentProvider scanner =
-                new ClassPathScanningCandidateComponentProvider(false);
-        scanner.addIncludeFilter(new AssignableTypeFilter(port));
-
-        Set<Class<?>> implementations = scanner.findCandidateComponents("com.fitness").stream()
-                .map(BeanDefinition::getBeanClassName)
-                .map(WorkoutPortImplementationsTest::load)
-                .collect(Collectors.toSet());
+        Set<Class<?>> implementations = implementationsOf(port);
 
         assertThat(implementations)
                 .as("implementations of %s", port.getSimpleName())
                 .hasSize(1);
         return implementations.iterator().next();
+    }
+
+    private static Set<Class<?>> implementationsOf(Class<?> port) {
+        ClassPathScanningCandidateComponentProvider scanner =
+                new ClassPathScanningCandidateComponentProvider(false);
+        scanner.addIncludeFilter(new AssignableTypeFilter(port));
+
+        return scanner.findCandidateComponents("com.fitness").stream()
+                .map(BeanDefinition::getBeanClassName)
+                .map(WorkoutPortImplementationsTest::load)
+                .collect(Collectors.toSet());
     }
 
     private static Class<?> load(String className) {

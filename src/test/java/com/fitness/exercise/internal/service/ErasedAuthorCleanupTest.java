@@ -13,7 +13,6 @@ import com.fitness.exercise.internal.domain.MuscleGroup;
 import com.fitness.exercise.internal.repository.ExerciseStore;
 import com.fitness.exercise.internal.repository.ExerciseSubmissionStore;
 import com.fitness.exercise.internal.service.PersonalExerciseDisposal.OwnData;
-import com.fitness.exercise.spi.ExerciseUsagePort;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -106,11 +105,11 @@ class ErasedAuthorCleanupTest {
     @Test
     void disposal_deletesAnExerciseNothingRefersTo() {
         ExerciseStore exercises = mock(ExerciseStore.class);
-        ExerciseUsagePort usage = mock(ExerciseUsagePort.class);
+        ExerciseUsage usage = mock(ExerciseUsage.class);
         UUID exerciseId = UUID.randomUUID();
         Exercise exercise = personal(exerciseId, UUID.randomUUID());
         when(exercises.findByIdForReference(exerciseId)).thenReturn(Optional.of(exercise));
-        when(usage.isUsed(exerciseId)).thenReturn(false);
+        when(usage.isUsedAnywhere(exerciseId)).thenReturn(false);
         when(exercises.hasInboundAlternativeReference(exerciseId)).thenReturn(false);
 
         assertThat(disposal(exercises, usage).deleteIfUnused(exerciseId)).isTrue();
@@ -121,11 +120,11 @@ class ErasedAuthorCleanupTest {
     @Test
     void disposal_refusesToDeleteAnExerciseUsedInARecordedSession() {
         ExerciseStore exercises = mock(ExerciseStore.class);
-        ExerciseUsagePort usage = mock(ExerciseUsagePort.class);
+        ExerciseUsage usage = mock(ExerciseUsage.class);
         UUID exerciseId = UUID.randomUUID();
         Exercise exercise = personal(exerciseId, UUID.randomUUID());
         when(exercises.findByIdForReference(exerciseId)).thenReturn(Optional.of(exercise));
-        when(usage.isUsed(exerciseId)).thenReturn(true);
+        when(usage.isUsedAnywhere(exerciseId)).thenReturn(true);
 
         assertThat(disposal(exercises, usage).deleteIfUnused(exerciseId)).isFalse();
         verify(exercises, never()).delete(exercise);
@@ -134,11 +133,11 @@ class ErasedAuthorCleanupTest {
     @Test
     void disposal_refusesToDeleteAnExerciseSomebodyElseListsAsAnAlternative() {
         ExerciseStore exercises = mock(ExerciseStore.class);
-        ExerciseUsagePort usage = mock(ExerciseUsagePort.class);
+        ExerciseUsage usage = mock(ExerciseUsage.class);
         UUID exerciseId = UUID.randomUUID();
         Exercise exercise = personal(exerciseId, UUID.randomUUID());
         when(exercises.findByIdForReference(exerciseId)).thenReturn(Optional.of(exercise));
-        when(usage.isUsed(exerciseId)).thenReturn(false);
+        when(usage.isUsedAnywhere(exerciseId)).thenReturn(false);
         when(exercises.hasInboundAlternativeReference(exerciseId)).thenReturn(true);
 
         assertThat(disposal(exercises, usage).deleteIfUnused(exerciseId)).isFalse();
@@ -148,7 +147,7 @@ class ErasedAuthorCleanupTest {
     @Test
     void disposal_markKeptHidesTheExerciseAndIsIdempotent() {
         ExerciseStore exercises = mock(ExerciseStore.class);
-        ExerciseUsagePort usage = mock(ExerciseUsagePort.class);
+        ExerciseUsage usage = mock(ExerciseUsage.class);
         UUID exerciseId = UUID.randomUUID();
         Exercise exercise = personal(exerciseId, UUID.randomUUID());
         when(exercises.findByIdForReference(exerciseId)).thenReturn(Optional.of(exercise));
@@ -172,13 +171,13 @@ class ErasedAuthorCleanupTest {
         when(submissions.deleteAllOfAuthor(userId)).thenReturn(2);
 
         OwnData own = new PersonalExerciseDisposal(
-                exercises, submissions, mock(ExerciseUsagePort.class),
+                exercises, submissions, mock(ExerciseUsage.class),
                 Clock.fixed(NOW, ZoneOffset.UTC)).removeOwnData(userId);
 
         assertThat(own).isEqualTo(new OwnData(3, 2));
     }
 
-    private static PersonalExerciseDisposal disposal(ExerciseStore exercises, ExerciseUsagePort usage) {
+    private static PersonalExerciseDisposal disposal(ExerciseStore exercises, ExerciseUsage usage) {
         return new PersonalExerciseDisposal(
                 exercises, mock(ExerciseSubmissionStore.class), usage, Clock.fixed(NOW, ZoneOffset.UTC));
     }

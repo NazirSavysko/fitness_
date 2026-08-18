@@ -41,6 +41,16 @@ public class PlanStore {
         return plans.deleteAllOwnedBy(ownerUserId);
     }
 
+    /**
+     * Whether any programme, of anybody, plans this exercise — as the movement itself or as an
+     * alternative offered in place of one. Answers {@code exercise}'s usage question (docs/04 §4.7);
+     * both references are backed by their own index on {@code exercise_id}.
+     */
+    public boolean isExercisePlannedAnywhere(UUID exerciseId) {
+        return exercises.existsByExerciseId(exerciseId)
+                || exercises.existsByAlternativeExerciseId(exerciseId);
+    }
+
     /** A fully materialised programme: five levels, six queries, no lazy reference left behind. */
     public Optional<TrainingPlan> loadTree(UUID planId) {
         Optional<TrainingPlan> root = plans.findTreeRoot(planId);

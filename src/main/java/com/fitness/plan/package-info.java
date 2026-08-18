@@ -1,7 +1,8 @@
 @ApplicationModule(
         displayName = "Plan",
         allowedDependencies = {
-                "auth::api", "auth::events", "coaching::api", "exercise::api",
+                "auth::api", "auth::events", "coaching::api",
+                "exercise::api", "exercise::spi",
                 "shared::error", "shared::validation", "shared::web"
         }
 )

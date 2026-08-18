@@ -13,7 +13,6 @@ import com.fitness.exercise.internal.repository.ExerciseStore;
 import com.fitness.exercise.internal.video.VideoReference;
 import com.fitness.exercise.internal.video.VideoUrlResolver;
 import com.fitness.exercise.spi.ExerciseMediaPort;
-import com.fitness.exercise.spi.ExerciseUsagePort;
 import com.fitness.shared.error.BadRequestException;
 import com.fitness.shared.error.ErrorCode;
 import com.fitness.shared.error.NotFoundException;
@@ -37,7 +36,7 @@ final class ExerciseMutationSupport {
     private final ExerciseStore store;
     private final ExerciseReferenceService references;
     private final ExerciseMediaPort media;
-    private final ExerciseUsagePort usage;
+    private final ExerciseUsage usage;
     private final VideoUrlResolver videoResolver;
     private final Clock clock;
 
@@ -90,7 +89,7 @@ final class ExerciseMutationSupport {
                 command.imageMediaId(), now);
         exercise.reviseClassification(
                 primary, effectiveMeasurement, command.movementType(), command.character(),
-                command.difficulty(), command.laterality(), usage.isUsed(exercise.getId()), now);
+                command.difficulty(), command.laterality(), usage.isUsedAnywhere(exercise.getId()), now);
         exercise.replaceSecondaryMuscles(secondary, now);
         exercise.replaceEquipment(equipment, now);
         exercise.replaceVideos(resolveVideos(command.videos()), now);

@@ -15,7 +15,7 @@ import com.fitness.exercise.api.ExerciseCharacter;
 import com.fitness.exercise.internal.domain.MuscleGroup;
 import com.fitness.exercise.internal.repository.ExerciseStore;
 import com.fitness.exercise.internal.service.ExerciseReferenceService;
-import com.fitness.exercise.spi.ExerciseUsagePort;
+import com.fitness.exercise.internal.service.ExerciseUsage;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneOffset;
@@ -31,7 +31,7 @@ class JpaSeedExerciseWriterTest {
     void identicalSecondUpsertIsUnchangedAndDoesNotSaveAgain() {
         ExerciseStore store = mock(ExerciseStore.class);
         ExerciseReferenceService references = mock(ExerciseReferenceService.class);
-        ExerciseUsagePort usage = mock(ExerciseUsagePort.class);
+        ExerciseUsage usage = mock(ExerciseUsage.class);
         Clock clock = Clock.fixed(Instant.parse("2026-01-01T00:00:00Z"), ZoneOffset.UTC);
         JpaSeedExerciseWriter writer = new JpaSeedExerciseWriter(store, references, usage, clock);
         MuscleGroup chest = new MuscleGroup(UUID.randomUUID(), "CHEST", "Chest", "TORSO", 1);
@@ -69,6 +69,6 @@ class JpaSeedExerciseWriterTest {
         assertThat(second.outcome()).isEqualTo(SeedWriteResult.Outcome.UNCHANGED);
         assertThat(second.exerciseId()).isEqualTo(first.exerciseId());
         verify(store).save(any(Exercise.class));
-        verify(usage, never()).isUsed(any(UUID.class));
+        verify(usage, never()).isUsedAnywhere(any(UUID.class));
     }
 }

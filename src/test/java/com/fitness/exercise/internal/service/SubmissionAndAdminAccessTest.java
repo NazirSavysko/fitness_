@@ -20,7 +20,6 @@ import com.fitness.exercise.internal.domain.MuscleGroup;
 import com.fitness.exercise.internal.domain.SubmissionStatus;
 import com.fitness.exercise.internal.repository.ExerciseStore;
 import com.fitness.exercise.internal.repository.ExerciseSubmissionStore;
-import com.fitness.exercise.spi.ExerciseUsagePort;
 import com.fitness.shared.error.ConflictException;
 import com.fitness.shared.error.ForbiddenException;
 import java.time.Clock;
@@ -107,7 +106,7 @@ class SubmissionAndAdminAccessTest {
                 exercises,
                 submissions,
                 mock(ExerciseMutationSupport.class),
-                mock(ExerciseUsagePort.class),
+                mock(ExerciseUsage.class),
                 Clock.fixed(NOW, ZoneOffset.UTC),
                 mock(ApplicationEventPublisher.class)
         );

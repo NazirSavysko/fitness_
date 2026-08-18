@@ -13,6 +13,18 @@ interface PlanBlockExerciseRepository extends JpaRepository<PlanBlockExercise, U
     @Query("SELECT exercise.block.day.plan.id FROM PlanBlockExercise exercise WHERE exercise.id = :id")
     Optional<UUID> findPlanId(@Param("id") UUID planExerciseId);
 
+    /** docs/04 §4.7: is this catalogue exercise the planned movement of anything? */
+    boolean existsByExerciseId(UUID exerciseId);
+
+    /** The same question for the alternatives list, which is a collection table of its own. */
+    @Query("""
+            SELECT COUNT(exercise) > 0
+              FROM PlanBlockExercise exercise
+              JOIN exercise.alternativeExerciseIds alternativeId
+             WHERE alternativeId = :exerciseId
+            """)
+    boolean existsByAlternativeExerciseId(@Param("exerciseId") UUID exerciseId);
+
     @Query("SELECT exercise.block.day.id FROM PlanBlockExercise exercise WHERE exercise.id = :id")
     Optional<UUID> findDayId(@Param("id") UUID planExerciseId);
 

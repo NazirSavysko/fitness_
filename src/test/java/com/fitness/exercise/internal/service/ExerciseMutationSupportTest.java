@@ -13,7 +13,6 @@ import com.fitness.exercise.internal.domain.MuscleGroup;
 import com.fitness.exercise.internal.repository.ExerciseStore;
 import com.fitness.exercise.internal.video.VideoUrlResolver;
 import com.fitness.exercise.spi.ExerciseMediaPort;
-import com.fitness.exercise.spi.ExerciseUsagePort;
 import com.fitness.shared.error.BadRequestException;
 import com.fitness.shared.error.ErrorCode;
 import java.time.Clock;
@@ -39,7 +38,7 @@ class ExerciseMutationSupportTest {
         ExerciseStore store = mock(ExerciseStore.class);
         ExerciseReferenceService references = mock(ExerciseReferenceService.class);
         ExerciseMediaPort media = mock(ExerciseMediaPort.class);
-        ExerciseUsagePort usage = mock(ExerciseUsagePort.class);
+        ExerciseUsage usage = mock(ExerciseUsage.class);
         VideoUrlResolver videos = mock(VideoUrlResolver.class);
         when(references.requireActiveMuscleGroup(muscle.getId())).thenReturn(muscle);
         when(references.requireActiveMuscleGroups(Set.of())).thenReturn(List.of());
@@ -80,7 +79,7 @@ class ExerciseMutationSupportTest {
                 store,
                 mock(ExerciseReferenceService.class),
                 mock(ExerciseMediaPort.class),
-                mock(ExerciseUsagePort.class),
+                mock(ExerciseUsage.class),
                 mock(VideoUrlResolver.class),
                 Clock.fixed(now, ZoneOffset.UTC)
         );
@@ -112,7 +111,7 @@ class ExerciseMutationSupportTest {
                 store,
                 mock(ExerciseReferenceService.class),
                 mock(ExerciseMediaPort.class),
-                mock(ExerciseUsagePort.class),
+                mock(ExerciseUsage.class),
                 mock(VideoUrlResolver.class),
                 Clock.fixed(now, ZoneOffset.UTC)
         );

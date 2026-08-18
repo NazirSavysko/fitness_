@@ -9,7 +9,7 @@ import com.fitness.exercise.internal.domain.ExerciseSubmission;
 import com.fitness.exercise.internal.mapper.ExerciseMapper;
 import com.fitness.exercise.internal.repository.ExerciseStore;
 import com.fitness.exercise.internal.repository.ExerciseSubmissionStore;
-import com.fitness.exercise.spi.ExerciseUsagePort;
+import com.fitness.exercise.spi.ExerciseUsageSource;
 import com.fitness.shared.error.BadRequestException;
 import com.fitness.shared.error.ConflictException;
 import com.fitness.shared.error.ErrorCode;
@@ -17,6 +17,7 @@ import com.fitness.shared.error.NotFoundException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -35,7 +36,7 @@ public class ExerciseAdminService {
     private final ExerciseStore exercises;
     private final ExerciseSubmissionStore submissions;
     private final ExerciseMutationSupport mutations;
-    private final ExerciseUsagePort usage;
+    private final ExerciseUsage usage;
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
@@ -91,14 +92,15 @@ public class ExerciseAdminService {
         administrator();
         Exercise exercise = requireCommon(exerciseId);
         ExerciseVersionChecks.require(exercise.version(), expectedVersion);
-        boolean referenced = usage.isUsed(exerciseId)
+        Set<ExerciseUsageSource> sources = usage.sourcesUsing(exerciseId);
+        boolean referenced = !sources.isEmpty()
                 || submissions.hasAny(exerciseId)
                 || exercises.hasInboundAlternativeReference(exerciseId);
         try {
             exercise.requireDeletable(referenced);
         } catch (IllegalStateException exception) {
             throw new ConflictException(ErrorCode.EXERCISE_IN_USE,
-                    "A referenced exercise can only be hidden");
+                    ExerciseUsageReport.refusal(sources));
         }
         exercises.delete(exercise);
         events.publishEvent(new ExerciseDeleted(UUID.randomUUID(), exerciseId, clock.instant()));

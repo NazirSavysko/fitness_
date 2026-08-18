@@ -3,7 +3,6 @@ package com.fitness.exercise.internal.service;
 import com.fitness.exercise.internal.domain.Exercise;
 import com.fitness.exercise.internal.repository.ExerciseStore;
 import com.fitness.exercise.internal.repository.ExerciseSubmissionStore;
-import com.fitness.exercise.spi.ExerciseUsagePort;
 import java.time.Clock;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -31,7 +30,7 @@ public class PersonalExerciseDisposal {
 
     private final ExerciseStore exercises;
     private final ExerciseSubmissionStore submissions;
-    private final ExerciseUsagePort usage;
+    private final ExerciseUsage usage;
     private final Clock clock;
 
     /** The person's own catalogue data: what they starred and what they proposed. */
@@ -43,13 +42,14 @@ public class PersonalExerciseDisposal {
     /**
      * Deletes one personal exercise unless something refers to it.
      *
-     * <p>Returns {@code false} when the usage port reports it is recorded in a session or another
-     * exercise lists it as an alternative. It <strong>throws</strong> when the delete is refused by a
-     * foreign key instead — which is how use in a <em>programme</em> shows up, since {@code exercise}
-     * sits below {@code plan} and cannot ask it anything.
+     * <p>Returns {@code false} when any module reports the exercise in use — a recorded session or a
+     * programme, since {@code plan} now contributes to the usage question too — or when another
+     * exercise lists it as an alternative. Use in a programme used to be invisible here and arrived
+     * as a foreign-key violation instead.
      *
-     * <p>The exception is deliberately not caught here. Catching it inside this method would leave
-     * the transaction marked rollback-only, and the commit would then fail with an
+     * <p>A foreign key can still refuse a delete this cannot foresee, and that exception is
+     * deliberately not caught here. Catching it inside this method would leave the transaction
+     * marked rollback-only, and the commit would then fail with an
      * {@code UnexpectedRollbackException} that takes the caller down with it. The caller catches.
      */
     @Transactional(propagation = Propagation.REQUIRES_NEW)
@@ -58,7 +58,7 @@ public class PersonalExerciseDisposal {
         if (exercise == null) {
             return false;
         }
-        if (usage.isUsed(exerciseId) || exercises.hasInboundAlternativeReference(exerciseId)) {
+        if (usage.isUsedAnywhere(exerciseId) || exercises.hasInboundAlternativeReference(exerciseId)) {
             return false;
         }
         exercises.delete(exercise);
