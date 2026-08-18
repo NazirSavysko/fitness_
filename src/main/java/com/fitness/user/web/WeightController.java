@@ -1,11 +1,11 @@
 package com.fitness.user.web;
 
-import com.fitness.shared.error.NotFoundException;
 import com.fitness.shared.error.ErrorCode;
+import com.fitness.shared.error.NotFoundException;
 import com.fitness.shared.validation.NotFutureDate;
+import com.fitness.shared.web.PageResponse;
 import com.fitness.user.internal.service.AddWeightCommand;
 import com.fitness.user.internal.service.WeightEntryView;
-import com.fitness.user.internal.service.WeightPage;
 import com.fitness.user.internal.service.WeightService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
@@ -48,11 +48,10 @@ public final class WeightController {
     }
 
     @GetMapping(version = "1")
-    public CursorPageResponse<WeightEntryView> listWeights(
-            @RequestParam(required = false) @Nullable String cursor,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
-        WeightPage page = weightService.getCurrentWeights(cursor, limit);
-        return new CursorPageResponse<>(page.entries(), page.nextCursor(), page.hasMore(), limit);
+    public PageResponse<WeightEntryView> listWeights(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return PageResponse.from(weightService.getCurrentWeights(page, size));
     }
 
     @GetMapping(path = "/latest", version = "1")

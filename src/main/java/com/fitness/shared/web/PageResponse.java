@@ -27,4 +27,23 @@ public record PageResponse<T>(
                 source.hasNext()
         );
     }
+
+    /**
+     * A page over a list already held in memory. For reference data small enough that fetching it
+     * whole is cheaper than paging it in the database, but which is still served in the one envelope
+     * every list uses — a client should not need a second code path for a short list.
+     */
+    public static <T> PageResponse<T> of(List<T> all, int page, int size) {
+        int from = Math.min(page * size, all.size());
+        int to = Math.min(from + size, all.size());
+        int totalPages = size == 0 ? 0 : (int) Math.ceil((double) all.size() / size);
+        return new PageResponse<>(
+                all.subList(from, to),
+                page,
+                size,
+                all.size(),
+                totalPages,
+                to < all.size()
+        );
+    }
 }

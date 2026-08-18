@@ -15,6 +15,8 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -71,38 +73,24 @@ public class WeightService {
                 .map(UserMapper::toWeightEntryView);
     }
 
+    /**
+     * docs/24 §24.4 item 12 asks the client for one pagination mechanism, so this is served in the
+     * same offset envelope as every other list. Weight history is a screen a person pages through,
+     * not a feed, and measurements are appended rarely enough that a row cannot shift under the
+     * reader between one page and the next.
+     */
     @Transactional(readOnly = true)
-    public WeightPage getCurrentWeights(@Nullable String cursor, int limit) {
+    public Page<WeightEntryView> getCurrentWeights(int page, int size) {
         UUID userId = currentUserProvider.requireCurrentUser().userId();
-        if (limit < 1 || limit > MAXIMUM_PAGE_SIZE) {
+        if (size < 1 || size > MAXIMUM_PAGE_SIZE) {
             throw new BadRequestException(
                     ErrorCode.INVALID_PAGE_SIZE,
-                    "limit must be between 1 and " + MAXIMUM_PAGE_SIZE
+                    "size must be between 1 and " + MAXIMUM_PAGE_SIZE
             );
         }
-
-        List<WeightMeasurement> rows;
-        if (cursor == null || cursor.isBlank()) {
-            rows = measurementRepository.findFirstPage(userId, limit + 1);
-        } else {
-            WeightCursorCodec.WeightCursor decoded = WeightCursorCodec.decode(cursor);
-            rows = measurementRepository.findPageAfter(
-                    userId, decoded.measuredAt(), decoded.id(), limit + 1);
-        }
-
-        boolean hasMore = rows.size() > limit;
-        List<WeightMeasurement> selected = hasMore ? rows.subList(0, limit) : rows;
-        List<WeightEntryView> entries = selected.stream()
-                .map(UserMapper::toWeightEntryView)
-                .toList();
-        String nextCursor = hasMore
-                ? WeightCursorCodec.encode(toCursor(selected.getLast()))
-                : null;
-        return new WeightPage(entries, nextCursor, hasMore);
-    }
-
-    private static WeightCursorCodec.WeightCursor toCursor(WeightMeasurement measurement) {
-        return new WeightCursorCodec.WeightCursor(measurement.measuredAt(), measurement.id());
+        return measurementRepository
+                .findByUserIdOrderByMeasuredAtDescIdDesc(userId, PageRequest.of(page, size))
+                .map(UserMapper::toWeightEntryView);
     }
 
     private static NotFoundException measurementNotFound() {

@@ -54,10 +54,15 @@ public final class TrainerDirectoryController {
         return trainerService.getPublicTrainerProfile(trainerId);
     }
 
+    /**
+     * A reference list of a handful of rows, served in the same envelope as every other list
+     * (docs/24 §24.4 item 12). It is short enough to page in memory, but a client should not need a
+     * second pagination code path to read it.
+     */
     @GetMapping(path = "/trainer-specializations", version = "1")
-    public CursorPageResponse<SpecializationView> listSpecializations(
-            @RequestParam(required = false) @Nullable String cursor,
-            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int limit) {
-        return SpecializationCursor.page(trainerService.listSpecializations(), cursor, limit);
+    public PageResponse<SpecializationView> listSpecializations(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
+        return PageResponse.of(trainerService.listSpecializations(), page, size);
     }
 }

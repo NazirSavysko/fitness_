@@ -20,6 +20,9 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 
 class WeightServiceTest {
 
@@ -64,8 +67,13 @@ class WeightServiceTest {
         verify(repository).findFirstByUserIdOrderByMeasuredAtDescIdDesc(userId);
     }
 
+    /**
+     * docs/24 §24.4 item 12. Weight history used to be the one list in {@code user} served through a
+     * keyset cursor, which made it the second pagination shape a client had to implement. It is now
+     * offset-paged like everything else, newest first.
+     */
     @Test
-    void emitsOpaqueCursorAndUsesItsFullMeasuredAtAndIdKeyOnTheNextPage() {
+    void pagesNewestFirstInTheOffsetEnvelopeEveryOtherListUses() {
         WeightMeasurement first = measurement(
                 UUID.fromString("0198a471-f400-7000-8000-000000000003"),
                 NOW.minusSeconds(1), "80.100");
@@ -75,23 +83,23 @@ class WeightServiceTest {
         WeightMeasurement third = measurement(
                 UUID.fromString("0198a471-f400-7000-8000-000000000001"),
                 NOW.minusSeconds(3), "80.300");
-        when(repository.findFirstPage(userId, 3)).thenReturn(List.of(first, second, third));
+        when(repository.findByUserIdOrderByMeasuredAtDescIdDesc(userId, PageRequest.of(0, 2)))
+                .thenReturn(new PageImpl<>(List.of(first, second), PageRequest.of(0, 2), 3));
+        when(repository.findByUserIdOrderByMeasuredAtDescIdDesc(userId, PageRequest.of(1, 2)))
+                .thenReturn(new PageImpl<>(List.of(third), PageRequest.of(1, 2), 3));
 
-        WeightPage page = service.getCurrentWeights(null, 2);
+        Page<WeightEntryView> page = service.getCurrentWeights(0, 2);
 
-        assertThat(page.entries()).extracting(WeightEntryView::id)
+        assertThat(page.getContent()).extracting(WeightEntryView::id)
                 .containsExactly(first.id(), second.id());
-        assertThat(page.hasMore()).isTrue();
-        assertThat(page.nextCursor()).isNotBlank();
+        assertThat(page.getTotalElements()).isEqualTo(3);
+        assertThat(page.hasNext()).isTrue();
 
-        when(repository.findPageAfter(userId, second.measuredAt(), second.id(), 3))
-                .thenReturn(List.of(third));
-        WeightPage next = service.getCurrentWeights(page.nextCursor(), 2);
+        Page<WeightEntryView> next = service.getCurrentWeights(1, 2);
 
-        assertThat(next.entries()).extracting(WeightEntryView::id).containsExactly(third.id());
-        assertThat(next.hasMore()).isFalse();
-        assertThat(next.nextCursor()).isNull();
-        verify(repository).findPageAfter(userId, second.measuredAt(), second.id(), 3);
+        assertThat(next.getContent()).extracting(WeightEntryView::id).containsExactly(third.id());
+        assertThat(next.hasNext()).isFalse();
+        verify(repository).findByUserIdOrderByMeasuredAtDescIdDesc(userId, PageRequest.of(1, 2));
     }
 
     private WeightMeasurement measurement(UUID id, Instant measuredAt, String weightKg) {
