@@ -1,7 +1,7 @@
 package com.fitness.exercise.web.dto;
 
 import com.fitness.exercise.internal.domain.Difficulty;
-import com.fitness.exercise.internal.domain.ExerciseCharacter;
+import com.fitness.exercise.api.ExerciseCharacter;
 import com.fitness.exercise.web.validation.KnownEquipment;
 import com.fitness.exercise.web.validation.KnownMuscleGroup;
 import com.fitness.shared.validation.NoDuplicateIds;

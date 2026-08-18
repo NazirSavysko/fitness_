@@ -40,6 +40,16 @@ public final class PlanLimits {
     public static final int DEFAULT_REPS = 10;
     public static final int DEFAULT_REST_SEC = 90;
 
+    /** docs/05 §5.8: a compound movement rests longer than an isolation one. */
+    public static final int DEFAULT_COMPOUND_REST_SEC = 120;
+
+    /**
+     * docs/05 §5.8 tabulates repetitions but not duration, because the table was written with a
+     * weights exercise in mind. A timed exercise still has to start somewhere, and a minute is the
+     * value the builder has always shown.
+     */
+    public static final int DEFAULT_DURATION_SEC = 60;
+
     private PlanLimits() {
     }
 }

@@ -2,7 +2,7 @@ package com.fitness.exercise.web;
 
 import com.fitness.shared.web.PageResponse;
 import com.fitness.exercise.internal.domain.Difficulty;
-import com.fitness.exercise.internal.domain.ExerciseCharacter;
+import com.fitness.exercise.api.ExerciseCharacter;
 import com.fitness.exercise.internal.service.ExerciseCatalogService;
 import com.fitness.exercise.internal.service.ExerciseCardView;
 import com.fitness.exercise.web.dto.ExerciseCard;

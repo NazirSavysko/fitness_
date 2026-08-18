@@ -9,6 +9,7 @@ public record ExerciseSummary(
         String name,
         String primaryMuscleGroupName,
         MeasurementType measurementType,
+        @Nullable ExerciseCharacter character,
         @Nullable UUID imageMediaId,
         boolean hidden
 ) {

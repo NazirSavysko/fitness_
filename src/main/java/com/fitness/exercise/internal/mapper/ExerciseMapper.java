@@ -34,6 +34,7 @@ public final class ExerciseMapper {
                 content.name(),
                 exercise.getPrimaryMuscle().getName(),
                 exercise.getMeasurementType(),
+                exercise.getCharacter(),
                 exercise.getImageMediaId(),
                 exercise.isHidden()
         );

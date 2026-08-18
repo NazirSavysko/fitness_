@@ -11,7 +11,7 @@ import com.fitness.exercise.api.MeasurementType;
 import com.fitness.exercise.internal.domain.Difficulty;
 import com.fitness.exercise.internal.domain.Equipment;
 import com.fitness.exercise.internal.domain.Exercise;
-import com.fitness.exercise.internal.domain.ExerciseCharacter;
+import com.fitness.exercise.api.ExerciseCharacter;
 import com.fitness.exercise.internal.domain.MuscleGroup;
 import com.fitness.exercise.internal.repository.ExerciseStore;
 import com.fitness.exercise.internal.service.ExerciseReferenceService;

@@ -1,7 +1,7 @@
 package com.fitness.exercise.internal.service;
 
 import com.fitness.exercise.internal.domain.Difficulty;
-import com.fitness.exercise.internal.domain.ExerciseCharacter;
+import com.fitness.exercise.api.ExerciseCharacter;
 import java.util.Set;
 import java.util.UUID;
 import org.jspecify.annotations.Nullable;

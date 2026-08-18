@@ -1,5 +1,6 @@
 package com.fitness.plan.internal.domain;
 
+import com.fitness.exercise.api.ExerciseCharacter;
 import com.fitness.exercise.api.MeasurementType;
 import com.fitness.plan.api.SetTechnique;
 import java.math.BigDecimal;
@@ -37,17 +38,64 @@ public record ExerciseTargets(
     }
 
     /** docs/05 §5.8: what a freshly added exercise starts with. */
-    public static ExerciseTargets defaults(MeasurementType measurementType) {
-        RepRange reps = switch (measurementType) {
-            case WEIGHT_REPS, REPS_ONLY -> RepRange.exactly(PlanLimits.DEFAULT_REPS);
-            case TIME, DISTANCE_TIME -> null;
-        };
-        Integer duration = switch (measurementType) {
-            case WEIGHT_REPS, REPS_ONLY -> null;
-            case TIME, DISTANCE_TIME -> 60;
-        };
+    public static ExerciseTargets defaults(
+            MeasurementType measurementType, @Nullable ExerciseCharacter character) {
+        return EMPTY.withDefaultsFor(measurementType, character);
+    }
+
+    private static final ExerciseTargets EMPTY = new ExerciseTargets(
+            null, null, null, null, null, null, null, false, SetTechnique.NORMAL, null);
+
+    /**
+     * docs/05 §5.8: the builder does not make a person fill in every field, so whatever the request
+     * left out is substituted here — field by field, not all or nothing. A request that names a
+     * repetition count keeps it and still gets the rest interval it did not mention.
+     *
+     * <p>Weight is deliberately absent. §5.8 fills it from the last set of this exercise in the
+     * person's history, and history belongs to {@code workout}, which sits above {@code plan} in
+     * the dependency order of docs/20 §20.3. Where there is no history §5.8 asks for an empty
+     * field, and that is what every caller of this method gets today.
+     */
+    public ExerciseTargets withDefaultsFor(
+            MeasurementType measurementType, @Nullable ExerciseCharacter character) {
+        RepRange defaultedReps = reps;
+        if (defaultedReps == null && repsApply(measurementType)) {
+            defaultedReps = RepRange.exactly(PlanLimits.DEFAULT_REPS);
+        }
+        Integer defaultedDuration = durationSec;
+        if (defaultedDuration == null && durationApplies(measurementType)) {
+            defaultedDuration = PlanLimits.DEFAULT_DURATION_SEC;
+        }
+        Integer defaultedRest = restSec == null ? defaultRestSec(character) : restSec;
         return new ExerciseTargets(
-                reps, null, null, duration, null, null, null, false, SetTechnique.NORMAL, null);
+                defaultedReps,
+                weightKg,
+                percentOfOneRepMax,
+                defaultedDuration,
+                distanceM,
+                tempo,
+                defaultedRest,
+                lastSetToFailure,
+                plannedTechnique,
+                note);
+    }
+
+    /** docs/05 §5.8: ninety seconds for an isolation movement, a hundred and twenty for a compound
+     * one. An exercise whose character the catalogue does not record takes the shorter interval. */
+    public static int defaultRestSec(@Nullable ExerciseCharacter character) {
+        return character == ExerciseCharacter.COMPOUND
+                ? PlanLimits.DEFAULT_COMPOUND_REST_SEC
+                : PlanLimits.DEFAULT_REST_SEC;
+    }
+
+    private static boolean repsApply(MeasurementType measurementType) {
+        return measurementType == MeasurementType.WEIGHT_REPS
+                || measurementType == MeasurementType.REPS_ONLY;
+    }
+
+    private static boolean durationApplies(MeasurementType measurementType) {
+        return measurementType == MeasurementType.TIME
+                || measurementType == MeasurementType.DISTANCE_TIME;
     }
 
     public void requireCompatibleWith(MeasurementType measurementType) {

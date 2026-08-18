@@ -1,4 +1,4 @@
-package com.fitness.exercise.internal.domain;
+package com.fitness.exercise.api;
 
 public enum ExerciseCharacter {
     COMPOUND,

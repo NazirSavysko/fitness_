@@ -20,6 +20,7 @@ import com.fitness.auth.api.CurrentUser;
 import com.fitness.auth.api.CurrentUserProvider;
 import com.fitness.configuration.ApiVersionConfiguration;
 import com.fitness.exercise.api.ExerciseFacade;
+import com.fitness.exercise.api.ExerciseCharacter;
 import com.fitness.exercise.api.ExerciseSummary;
 import com.fitness.exercise.api.MeasurementType;
 import com.fitness.plan.api.BlockType;
@@ -112,7 +113,7 @@ class PlanWebMvcTest {
         when(currentUsers.requireCurrentUser()).thenReturn(new CurrentUser(
                 USER_ID, "user@example.test", true, Set.of(ApplicationRole.USER)));
         when(catalogue.findById(EXERCISE_ID)).thenReturn(Optional.of(new ExerciseSummary(
-                EXERCISE_ID, "Bench press", "Chest", MeasurementType.WEIGHT_REPS, null, false)));
+                EXERCISE_ID, "Bench press", "Chest", MeasurementType.WEIGHT_REPS, ExerciseCharacter.COMPOUND, null, false)));
     }
 
     @Test
@@ -131,10 +132,29 @@ class PlanWebMvcTest {
                 .andExpect(jsonPath("$.exercises[0].sets.length()").value(3));
     }
 
+    /**
+     * docs/05 §5.8. The body the builder actually sends when a person picks an exercise out of the
+     * catalogue carries the exercise and nothing else. This used to be rejected with 400
+     * MeasurementCompatibleTargets because targetRepsMin was null, which forced the three sets of
+     * ten into the client — a business rule in React, which docs/24 §24.2 forbids.
+     */
+    @Test
+    void addingAnExerciseWithNothingButItsIdentifierIsAccepted() throws Exception {
+        when(days.addExercise(eq(DAY_ID), any())).thenReturn(block(BlockType.SINGLE));
+
+        mvc.perform(post("/api/v1/plan-days/{dayId}/blocks", DAY_ID)
+                        .with(user("user").roles("USER"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"exerciseId": "%s"}
+                                """.formatted(EXERCISE_ID)))
+                .andExpect(status().isCreated());
+    }
+
     @Test
     void targetsThatDoNotMatchTheMeasurementTypeAreRejectedOnTheOffendingProperty() throws Exception {
         when(catalogue.findById(EXERCISE_ID)).thenReturn(Optional.of(new ExerciseSummary(
-                EXERCISE_ID, "Plank", "Core", MeasurementType.TIME, null, false)));
+                EXERCISE_ID, "Plank", "Core", MeasurementType.TIME, null, null, false)));
 
         mvc.perform(post("/api/v1/plan-days/{dayId}/blocks", DAY_ID)
                         .with(user("user").roles("USER"))

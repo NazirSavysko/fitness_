@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatIllegalArgumentException;
 import static org.assertj.core.api.Assertions.assertThatIllegalStateException;
 
+import com.fitness.exercise.api.ExerciseCharacter;
 import com.fitness.exercise.api.MeasurementType;
 import com.fitness.exercise.internal.mapper.ExerciseMapper;
 import java.time.Instant;

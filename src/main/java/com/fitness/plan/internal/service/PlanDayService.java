@@ -86,7 +86,7 @@ public class PlanDayService {
                     command.exerciseId(),
                     resolved.targets(),
                     PlanExerciseSupport.roundsOrDefault(command.rounds()),
-                    PlanExerciseSupport.restOrDefault(command.restAfterRoundSec()));
+                    PlanExerciseSupport.restOrDefault(command.restAfterRoundSec(), resolved.summary().character()));
             created.exercises().getFirst().replaceAlternatives(command.alternativeExerciseIds());
             return created;
         });

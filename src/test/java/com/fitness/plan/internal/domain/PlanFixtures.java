@@ -67,7 +67,7 @@ final class PlanFixtures {
         Map<UUID, ExerciseSummary> summaries = new HashMap<>();
         for (UUID exerciseId : List.of(BENCH_PRESS, FLYES, DIPS, ROWS)) {
             summaries.put(exerciseId, new ExerciseSummary(
-                    exerciseId, "Exercise " + exerciseId, "Chest", MeasurementType.WEIGHT_REPS, null, false));
+                    exerciseId, "Exercise " + exerciseId, "Chest", MeasurementType.WEIGHT_REPS, null, null, false));
         }
         return Map.copyOf(summaries);
     }

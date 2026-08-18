@@ -1,5 +1,6 @@
 package com.fitness.exercise.internal.service;
 
+import com.fitness.exercise.api.ExerciseCharacter;
 import com.fitness.exercise.api.MeasurementType;
 import com.fitness.exercise.internal.domain.Equipment;
 import com.fitness.exercise.internal.domain.Exercise;
@@ -198,7 +199,7 @@ final class ExerciseMutationSupport {
 
     private static void validateDefinition(
             MeasurementType measurementType,
-            com.fitness.exercise.internal.domain.ExerciseCharacter character,
+            ExerciseCharacter character,
             com.fitness.exercise.internal.domain.MovementType movementType,
             com.fitness.exercise.internal.domain.Laterality laterality,
             Collection<Equipment> equipment

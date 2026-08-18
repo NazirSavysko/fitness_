@@ -15,6 +15,10 @@ import org.jspecify.annotations.Nullable;
  * The measurement type comes from the catalogue facade, never from the catalogue tables. When the
  * request does not name an exercise — a patch that leaves the movement alone — the check belongs to
  * the service, which knows which exercise is planned.
+ *
+ * <p>This asks only whether a target that <em>was</em> sent contradicts the measurement type. It
+ * does not ask whether a target is missing: docs/05 §5.8 has the server substitute what the builder
+ * left out, so an absent {@code targetRepsMin} is the ordinary case rather than a bad request.
  */
 @RequiredArgsConstructor
 public final class MeasurementCompatibleTargetsValidator
@@ -35,7 +39,7 @@ public final class MeasurementCompatibleTargetsValidator
             // An unknown exercise is reported by the service with its own error code.
             return true;
         }
-        List<String> violations = MeasurementTargets.violations(
+        List<String> violations = MeasurementTargets.incompatibilities(
                 summary.get().measurementType(),
                 value.targetRepsMin() != null || value.targetRepsMax() != null,
                 value.targetWeightKg() != null,

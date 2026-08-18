@@ -1,5 +1,6 @@
 package com.fitness.exercise.internal.domain;
 
+import com.fitness.exercise.api.ExerciseCharacter;
 import com.fitness.exercise.api.MeasurementType;
 import java.util.Collection;
 import java.util.Objects;
