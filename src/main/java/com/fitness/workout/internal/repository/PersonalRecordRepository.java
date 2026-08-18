@@ -6,6 +6,8 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 
 interface PersonalRecordRepository extends JpaRepository<PersonalRecord, UUID> {
@@ -16,7 +18,7 @@ interface PersonalRecordRepository extends JpaRepository<PersonalRecord, UUID> {
 
     List<PersonalRecord> findByUserIdAndExerciseIdIn(UUID userId, Collection<UUID> exerciseIds);
 
-    List<PersonalRecord> findByUserIdOrderByAchievedAtDesc(UUID userId);
+    Page<PersonalRecord> findByUserIdOrderByAchievedAtDescIdDesc(UUID userId, Pageable pageable);
 
     List<PersonalRecord> findByUserIdAndExerciseId(UUID userId, UUID exerciseId);
 

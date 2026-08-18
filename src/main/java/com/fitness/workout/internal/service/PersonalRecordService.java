@@ -15,6 +15,8 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -68,10 +70,14 @@ public class PersonalRecordService {
     }
 
     @Transactional(readOnly = true)
-    public List<PersonalRecordSummary> listAll(UUID userId) {
-        return store.listPersonalRecords(userId).stream()
-                .map(record -> toSummary(record, null, false))
-                .toList();
+    /**
+     * docs/31 item 46: every list is served a page at a time. Records grow with the number of
+     * exercises a person has ever performed, five rows apiece, so this is the one records endpoint
+     * with no natural ceiling.
+     */
+    public Page<PersonalRecordSummary> listAll(UUID userId, Pageable pageable) {
+        return store.listPersonalRecords(userId, pageable)
+                .map(record -> toSummary(record, null, false));
     }
 
     @Transactional(readOnly = true)

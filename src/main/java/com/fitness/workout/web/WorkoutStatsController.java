@@ -1,5 +1,6 @@
 package com.fitness.workout.web;
 
+import com.fitness.shared.web.PageResponse;
 import com.fitness.workout.api.PeriodTotals;
 import com.fitness.workout.api.PersonalRecordSummary;
 import com.fitness.workout.api.ProgressMetric;
@@ -9,11 +10,14 @@ import com.fitness.workout.internal.service.PersonalRecordService;
 import com.fitness.workout.internal.service.WorkoutAccessRules;
 import com.fitness.workout.internal.service.WorkoutStatsService;
 import com.fitness.workout.web.dto.WorkoutResponses;
+import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.Min;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -75,8 +79,11 @@ public class WorkoutStatsController {
     }
 
     @GetMapping(path = "/records", version = "1")
-    public List<PersonalRecordSummary> allRecords() {
-        return records.listAll(access.requireVerifiedUser().userId());
+    public PageResponse<PersonalRecordSummary> allRecords(
+            @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "50") @Min(1) @Max(200) int size) {
+        return PageResponse.from(records.listAll(
+                access.requireVerifiedUser().userId(), PageRequest.of(page, size)));
     }
 
     @GetMapping(path = "/records/{exerciseId}", version = "1")

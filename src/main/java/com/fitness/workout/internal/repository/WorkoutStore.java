@@ -149,8 +149,9 @@ public class WorkoutStore {
         return records.save(record);
     }
 
-    public List<com.fitness.workout.internal.domain.PersonalRecord> listPersonalRecords(UUID userId) {
-        return records.findByUserIdOrderByAchievedAtDesc(userId);
+    public Page<com.fitness.workout.internal.domain.PersonalRecord> listPersonalRecords(
+            UUID userId, Pageable pageable) {
+        return records.findByUserIdOrderByAchievedAtDescIdDesc(userId, pageable);
     }
 
     public List<com.fitness.workout.internal.domain.PersonalRecord> listPersonalRecords(
