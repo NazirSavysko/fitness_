@@ -37,7 +37,8 @@ class AccessTokenValidationTest {
 
     private final RsaKeyPairLoader.RsaKeyPair keyPair = RsaKeyPairLoader.generate();
     private final JwtDecoder decoder =
-            JwtSecurityConfiguration.decoder(keyPair.publicKey(), ISSUER, AUDIENCE);
+            JwtSecurityConfiguration.decoder(
+                    keyPair.publicKey(), ISSUER, AUDIENCE, Clock.fixed(NOW, ZoneOffset.UTC));
 
     @Test
     void validToken_carriesOnlyIdentityEmailAndRoles() {

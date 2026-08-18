@@ -1,5 +1,6 @@
 package com.fitness.auth.internal.security;
 
+import java.time.Clock;
 import com.nimbusds.jose.jwk.JWKSet;
 import com.nimbusds.jose.jwk.RSAKey;
 import com.nimbusds.jose.jwk.source.ImmutableJWKSet;
@@ -21,7 +22,8 @@ import org.springframework.security.oauth2.jwt.JwtClaimValidator;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.security.oauth2.jwt.JwtEncoder;
 import org.springframework.security.oauth2.jwt.JwtIssuerValidator;
-import org.springframework.security.oauth2.jwt.JwtValidators;
+import org.springframework.security.oauth2.core.DelegatingOAuth2TokenValidator;
+import org.springframework.security.oauth2.jwt.JwtTimestampValidator;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.jwt.NimbusJwtEncoder;
 
@@ -53,16 +55,22 @@ public class JwtSecurityConfiguration {
     }
 
     @Bean
-    JwtDecoder jwtDecoder(RsaKeyPairLoader.RsaKeyPair keyPair, AuthProperties properties) {
-        return decoder(keyPair.publicKey(), properties.issuer(), properties.audience());
+    JwtDecoder jwtDecoder(RsaKeyPairLoader.RsaKeyPair keyPair, AuthProperties properties, Clock clock) {
+        return decoder(keyPair.publicKey(), properties.issuer(), properties.audience(), clock);
     }
 
     /** Package-visible so the security tests build the production decoder, not an imitation of it. */
-    static JwtDecoder decoder(RSAPublicKey publicKey, String issuer, String audience) {
+    static JwtDecoder decoder(RSAPublicKey publicKey, String issuer, String audience, Clock clock) {
         NimbusJwtDecoder decoder = NimbusJwtDecoder.withPublicKey(publicKey)
                 .signatureAlgorithm(SignatureAlgorithm.RS256)
                 .build();
-        decoder.setJwtValidator(JwtValidators.createDefaultWithValidators(
+        // Built by hand rather than through JwtValidators.createDefaultWithValidators, which
+        // constructs its own timestamp validator on the system clock and gives no way to reach it.
+        // docs/31 decision 59: a test that reads the wall clock passes for a day and fails after.
+        JwtTimestampValidator timestamps = new JwtTimestampValidator();
+        timestamps.setClock(clock);
+        decoder.setJwtValidator(new DelegatingOAuth2TokenValidator<>(
+                timestamps,
                 new JwtIssuerValidator(issuer),
                 new JwtClaimValidator<List<String>>(
                         "aud", audiences -> audiences != null && audiences.contains(audience))));

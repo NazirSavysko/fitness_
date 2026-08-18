@@ -8,8 +8,9 @@ class KeyboardLayoutVariantsTest {
 
     @Test
     void includesRussianAndUkrainianWordsTypedOnEnglishLayout() {
+        // «лежачи» on an English layout is kt;fxb — ж sits on the semicolon, not on k.
         assertThat(KeyboardLayoutVariants.of(";bv")).contains("жим");
-        assertThat(KeyboardLayoutVariants.of(";bv ktkfxb")).contains("жим лежачи");
+        assertThat(KeyboardLayoutVariants.of(";bv kt;fxb")).contains("жим лежачи");
     }
 
     @Test
