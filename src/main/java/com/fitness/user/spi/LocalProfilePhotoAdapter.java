@@ -7,7 +7,7 @@ import org.springframework.stereotype.Component;
 
 /** Temporary adapter until the media module supplies ownership and upload-state validation. */
 @Component
-@Profile({"local", "test"})
+@Profile({"dev", "test"})
 final class LocalProfilePhotoAdapter implements ProfilePhotoPort {
 
     @Override

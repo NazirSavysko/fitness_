@@ -99,10 +99,42 @@ tasks.check {
     dependsOn(integrationTestTask)
 }
 
+/**
+ * Reads .env into the run environment so `./gradlew bootRun` is genuinely one command.
+ *
+ * docs/28 §28.1: the application is configured purely by environment variables. Spring does not read
+ * a .env file by itself, so without this somebody has to export fifteen variables by hand before
+ * every run — exactly the "and also change this line" step the setup is meant to remove.
+ *
+ * A variable already present in the real environment wins, so CI and production are unaffected.
+ */
+fun dotEnv(): Map<String, String> {
+    val file = rootProject.file(".env")
+    if (!file.exists()) {
+        return emptyMap()
+    }
+    return file.readLines()
+        .map { it.trim() }
+        .filter { line -> line.isNotEmpty() && !line.startsWith("#") && line.contains("=") }
+        .associate { line ->
+            val separator = line.indexOf('=')
+            line.substring(0, separator).trim() to
+                line.substring(separator + 1).trim().removeSurrounding("\"")
+        }
+}
+
 tasks.named<org.springframework.boot.gradle.tasks.run.BootRun>("bootRun") {
-    if (System.getProperty("spring.profiles.active") == null &&
-        System.getenv("SPRING_PROFILES_ACTIVE").isNullOrBlank()
-    ) {
-        systemProperty("spring.profiles.active", "local")
+    dotEnv().forEach { (key, value) ->
+        if (System.getenv(key) == null) {
+            environment(key, value)
+        }
+    }
+    // docs/28 §28.5: two profiles, dev and prod. Fall back to dev only when nothing has said
+    // otherwise — including .env, which is where the answer normally comes from.
+    val declaredProfile = System.getProperty("spring.profiles.active")
+        ?: System.getenv("SPRING_PROFILES_ACTIVE").takeUnless { it.isNullOrBlank() }
+        ?: dotEnv()["SPRING_PROFILES_ACTIVE"]?.takeUnless { it.isBlank() }
+    if (declaredProfile == null) {
+        systemProperty("spring.profiles.active", "dev")
     }
 }

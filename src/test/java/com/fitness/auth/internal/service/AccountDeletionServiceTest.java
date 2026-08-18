@@ -81,6 +81,31 @@ class AccountDeletionServiceTest {
     }
 
     @Test
+    void requestDeletion_fromAnUnverifiedAccount_isAllowed() {
+        UUID accountId = UUID.randomUUID();
+        Account account = Account.register(
+                accountId, "person@fitness.test", "{bcrypt}hash", false, NOW.minusSeconds(3600));
+        when(accounts.findById(accountId)).thenReturn(Optional.of(account));
+
+        serviceAt(NOW).requestDeletion(accountId);
+
+        assertThat(account.getStatus()).isEqualTo(AccountStatus.DELETION_REQUESTED);
+    }
+
+    @Test
+    void cancelDeletion_returnsTheAccountToTheStateItLeft() {
+        UUID accountId = UUID.randomUUID();
+        Account account = Account.register(
+                accountId, "person@fitness.test", "{bcrypt}hash", false, NOW.minusSeconds(3600));
+        account.requestDeletion(NOW.minusSeconds(60));
+        when(accounts.findById(accountId)).thenReturn(Optional.of(account));
+
+        serviceAt(NOW).cancelDeletion(accountId);
+
+        assertThat(account.getStatus()).isEqualTo(AccountStatus.PENDING_VERIFICATION);
+    }
+
+    @Test
     void requestDeletion_onABlockedAccount_isRejectedWithItsOwnCode() {
         UUID accountId = UUID.randomUUID();
         Account account = activeAccount(accountId);

@@ -95,6 +95,15 @@ public class Account {
     @Column(name = "role", nullable = false, length = 16)
     private Set<ApplicationRole> roles = EnumSet.noneOf(ApplicationRole.class);
 
+    /** docs/14 §14.1: the address a deleted account leaves behind, which nobody can ever hold. */
+    private static final String DELETED_EMAIL_DOMAIN = "@deleted.invalid";
+
+    /**
+     * Replaces the hash of an erased account. The prefix answers to no encoder, so it cannot match
+     * any password rather than merely being hard to guess.
+     */
+    private static final String ERASED_PASSWORD_HASH = "{erased}";
+
     protected Account() {
     }
 
@@ -173,14 +182,19 @@ public class Account {
     }
 
     /**
-     * docs/14 §14.1: only an active account may ask to be deleted. A blocked account has to be
-     * unblocked first, and an account already on its way out does not get its thirty days restarted
-     * by asking twice.
+     * docs/14 §14.1. An unverified account may also ask: somebody who registered, never clicked the
+     * link and wants to be gone must be able to leave, or the record is permanent because of an email
+     * they never opened.
+     *
+     * <p>A blocked account still cannot — it has to be unblocked first, which does trap somebody
+     * blocked in error and is recorded as open question 20. An account already on its way out does not
+     * get its thirty days restarted by asking twice.
      */
     public void requestDeletion(Instant now) {
-        if (status != AccountStatus.ACTIVE) {
+        if (status != AccountStatus.ACTIVE && status != AccountStatus.PENDING_VERIFICATION) {
             throw new IllegalStateException(
-                    "Only an active account can request deletion, but this one is " + status);
+                    "Only an active or unverified account can request deletion, but this one is "
+                            + status);
         }
         status = AccountStatus.DELETION_REQUESTED;
         deletionRequestedAt = now;
@@ -188,8 +202,31 @@ public class Account {
     }
 
     /**
+     * Undoes a request inside the grace period (docs/14 §14.1).
+     *
+     * <p>It returns the account to the state it left rather than always to {@code ACTIVE}: somebody
+     * who never confirmed their address and then changed their mind about leaving is unverified
+     * again, not silently promoted.
+     */
+    public void cancelDeletion(Instant now) {
+        if (status != AccountStatus.DELETION_REQUESTED) {
+            throw new IllegalStateException(
+                    "Only an account awaiting deletion can cancel it, but this one is " + status);
+        }
+        status = emailVerified ? AccountStatus.ACTIVE : AccountStatus.PENDING_VERIFICATION;
+        deletionRequestedAt = null;
+        touch(now);
+    }
+
+    /**
      * The end of the road. docs/14 §14.1 gives {@code DELETED} no transitions out of it, so this is
      * the one state change that cannot be undone.
+     *
+     * <p>The row survives — the administrative log and other modules' anonymised references point at
+     * its id — but it stops carrying personal data. The address is overwritten and thereby
+     * <em>released</em>: keeping it would store personal data past deletion and lock the person out of
+     * the product for ever. Registering again with the same address creates a new account, with a new
+     * id, connected to none of the old data.
      */
     public void markDeleted(Instant now) {
         if (status != AccountStatus.DELETION_REQUESTED) {
@@ -197,6 +234,10 @@ public class Account {
                     "Only an account awaiting deletion can be deleted, but this one is " + status);
         }
         status = AccountStatus.DELETED;
+        email = "deleted-" + id + DELETED_EMAIL_DOMAIN;
+        passwordHash = ERASED_PASSWORD_HASH;
+        blockedReason = null;
+        deletionRequestedAt = null;
         touch(now);
     }
 

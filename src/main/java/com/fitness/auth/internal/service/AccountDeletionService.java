@@ -56,13 +56,13 @@ public class AccountDeletionService {
         Account account = accounts.findById(accountId).orElseThrow(AuthErrors::accountNotFound);
         Instant now = clock.instant();
         switch (account.getStatus()) {
-            case ACTIVE -> { }
+            // docs/14 §14.1: an unverified account may leave too. Requiring a confirmation click
+            // first would make the record permanent for anybody who never opened the email.
+            case ACTIVE, PENDING_VERIFICATION -> { }
             case DELETION_REQUESTED -> throw AuthErrors.deletionNotAllowed(
                     "This account is already scheduled for deletion");
             case BLOCKED -> throw AuthErrors.deletionNotAllowed(
                     "A blocked account cannot be deleted until it is unblocked");
-            case PENDING_VERIFICATION -> throw AuthErrors.deletionNotAllowed(
-                    "Confirm the email address before deleting the account");
             case DELETED -> throw AuthErrors.accountNotFound();
         }
         account.requestDeletion(now);
@@ -99,6 +99,24 @@ public class AccountDeletionService {
         events.publishEvent(new AccountDeleted(UUID.randomUUID(), accountId, now));
         log.info("Account {} was erased after its grace period expired", accountId);
         return true;
+    }
+
+    /**
+     * Undoes a request inside the grace period (docs/03 §3.2, docs/13 §13.1).
+     *
+     * <p>The account returns to the state it left, so an unverified person who changes their mind is
+     * unverified again. Reached through an administrator, which is where docs/03 §3.2 puts it; the
+     * endpoint belongs to {@code admin}.
+     */
+    @Transactional
+    public void cancelDeletion(UUID accountId) {
+        Account account = accounts.findById(accountId).orElseThrow(AuthErrors::accountNotFound);
+        if (account.getStatus() != AccountStatus.DELETION_REQUESTED) {
+            throw AuthErrors.deletionNotAllowed("This account is not scheduled for deletion");
+        }
+        account.cancelDeletion(clock.instant());
+        accounts.save(account);
+        log.info("Deletion of account {} was cancelled", accountId);
     }
 
     /** The ids whose grace period has run out, oldest request first. */

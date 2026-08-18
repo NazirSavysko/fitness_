@@ -10,7 +10,7 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.context.annotation.Profile;
 
 @Configuration(proxyBeanMethods = false)
-@Profile({"local", "dev"})
+@Profile({"dev", "test"})
 public class OpenApiConfiguration {
 
     private static final String BEARER_SCHEME = "bearerAuth";
