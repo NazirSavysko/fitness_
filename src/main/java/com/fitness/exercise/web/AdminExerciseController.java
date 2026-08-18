@@ -7,6 +7,7 @@ import com.fitness.exercise.web.dto.ExerciseMutationRequest;
 import com.fitness.exercise.web.dto.TranslationRequest;
 import com.fitness.exercise.web.validation.OnCreate;
 import com.fitness.exercise.web.validation.OnUpdate;
+import com.fitness.shared.web.ETags;
 import jakarta.validation.Valid;
 import jakarta.validation.groups.Default;
 import java.net.URI;
@@ -49,7 +50,7 @@ public class AdminExerciseController {
                 admin.createCommon(ExerciseWebMapper.toCreateCommand(request, languageTag(locale)))
         );
         return ResponseEntity.created(URI.create("/api/v1/admin/exercises/" + created.id()))
-                .eTag(ExerciseEtagSupport.fromVersion(created.version()))
+                .eTag(ETags.fromVersion(created.version()))
                 .body(created);
     }
 
@@ -62,7 +63,7 @@ public class AdminExerciseController {
         return response(admin.updateCommon(
                 exerciseId,
                 ExerciseWebMapper.toUpdateCommand(request),
-                ExerciseEtagSupport.requireVersion(ifMatch),
+                ETags.requireVersion(ifMatch),
                 languageTag(locale)
         ));
     }
@@ -73,7 +74,7 @@ public class AdminExerciseController {
             @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch,
             Locale locale) {
         return response(admin.hideCommon(
-                exerciseId, ExerciseEtagSupport.requireVersion(ifMatch), languageTag(locale)));
+                exerciseId, ETags.requireVersion(ifMatch), languageTag(locale)));
     }
 
     @PostMapping(path = "/{exerciseId}/restore", version = "1")
@@ -82,14 +83,14 @@ public class AdminExerciseController {
             @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch,
             Locale locale) {
         return response(admin.restoreCommon(
-                exerciseId, ExerciseEtagSupport.requireVersion(ifMatch), languageTag(locale)));
+                exerciseId, ETags.requireVersion(ifMatch), languageTag(locale)));
     }
 
     @DeleteMapping(path = "/{exerciseId}", version = "1")
     public ResponseEntity<Void> delete(
             @PathVariable UUID exerciseId,
             @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch) {
-        admin.deleteCommon(exerciseId, ExerciseEtagSupport.requireVersion(ifMatch));
+        admin.deleteCommon(exerciseId, ETags.requireVersion(ifMatch));
         return ResponseEntity.noContent().build();
     }
 
@@ -101,14 +102,14 @@ public class AdminExerciseController {
         return response(admin.upsertTranslation(
                 exerciseId,
                 ExerciseWebMapper.toTranslationCommand(request),
-                ExerciseEtagSupport.requireVersion(ifMatch)
+                ETags.requireVersion(ifMatch)
         ));
     }
 
     private static ResponseEntity<ExerciseCard> response(ExerciseCardView view) {
         ExerciseCard card = ExerciseWebMapper.toCard(view);
         return ResponseEntity.ok()
-                .eTag(ExerciseEtagSupport.fromVersion(card.version()))
+                .eTag(ETags.fromVersion(card.version()))
                 .body(card);
     }
 

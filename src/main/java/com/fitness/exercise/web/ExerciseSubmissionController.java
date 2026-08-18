@@ -1,5 +1,6 @@
 package com.fitness.exercise.web;
 
+import com.fitness.shared.web.ETags;
 import com.fitness.shared.web.PageResponse;
 import com.fitness.exercise.internal.service.SubmissionService;
 import com.fitness.exercise.web.dto.ExerciseSubmissionResponse;
@@ -33,7 +34,7 @@ public class ExerciseSubmissionController {
     public ResponseEntity<ExerciseSubmissionResponse> submit(@PathVariable UUID exerciseId) {
         ExerciseSubmissionResponse created = ExerciseWebMapper.toSubmission(submissions.submit(exerciseId));
         return ResponseEntity.created(URI.create("/api/v1/me/exercise-submissions/" + created.id()))
-                .eTag(ExerciseEtagSupport.fromVersion(created.version()))
+                .eTag(ETags.fromVersion(created.version()))
                 .body(created);
     }
 
@@ -49,7 +50,7 @@ public class ExerciseSubmissionController {
     public ResponseEntity<ExerciseSubmissionResponse> mine(@PathVariable UUID submissionId) {
         ExerciseSubmissionResponse response = ExerciseWebMapper.toSubmission(submissions.getMine(submissionId));
         return ResponseEntity.ok()
-                .eTag(ExerciseEtagSupport.fromVersion(response.version()))
+                .eTag(ETags.fromVersion(response.version()))
                 .body(response);
     }
 
@@ -58,10 +59,10 @@ public class ExerciseSubmissionController {
             @PathVariable UUID submissionId,
             @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch) {
         ExerciseSubmissionResponse response = ExerciseWebMapper.toSubmission(
-                submissions.withdraw(submissionId, ExerciseEtagSupport.requireVersion(ifMatch))
+                submissions.withdraw(submissionId, ETags.requireVersion(ifMatch))
         );
         return ResponseEntity.ok()
-                .eTag(ExerciseEtagSupport.fromVersion(response.version()))
+                .eTag(ETags.fromVersion(response.version()))
                 .body(response);
     }
 }

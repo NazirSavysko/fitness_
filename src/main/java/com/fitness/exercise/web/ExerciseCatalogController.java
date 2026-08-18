@@ -1,5 +1,6 @@
 package com.fitness.exercise.web;
 
+import com.fitness.shared.web.ETags;
 import com.fitness.shared.web.PageResponse;
 import com.fitness.exercise.internal.domain.Difficulty;
 import com.fitness.exercise.api.ExerciseCharacter;
@@ -90,7 +91,7 @@ public class ExerciseCatalogController {
                 catalog.createPersonal(ExerciseWebMapper.toCreateCommand(request, languageTag(locale)))
         );
         return ResponseEntity.created(URI.create("/api/v1/exercises/" + created.id()))
-                .eTag(ExerciseEtagSupport.fromVersion(created.version()))
+                .eTag(ETags.fromVersion(created.version()))
                 .body(created);
     }
 
@@ -104,7 +105,7 @@ public class ExerciseCatalogController {
         return response(catalog.updatePersonal(
                 exerciseId,
                 ExerciseWebMapper.toUpdateCommand(request),
-                ExerciseEtagSupport.requireVersion(ifMatch),
+                ETags.requireVersion(ifMatch),
                 languageTag(locale)
         ));
     }
@@ -116,7 +117,7 @@ public class ExerciseCatalogController {
             @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch,
             Locale locale) {
         return response(catalog.hidePersonal(
-                exerciseId, ExerciseEtagSupport.requireVersion(ifMatch), languageTag(locale)));
+                exerciseId, ETags.requireVersion(ifMatch), languageTag(locale)));
     }
 
     @PostMapping(path = "/{exerciseId}/restore", version = "1")
@@ -126,7 +127,7 @@ public class ExerciseCatalogController {
             @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch,
             Locale locale) {
         return response(catalog.restorePersonal(
-                exerciseId, ExerciseEtagSupport.requireVersion(ifMatch), languageTag(locale)));
+                exerciseId, ETags.requireVersion(ifMatch), languageTag(locale)));
     }
 
     @DeleteMapping(path = "/{exerciseId}", version = "1")
@@ -134,14 +135,14 @@ public class ExerciseCatalogController {
     public ResponseEntity<Void> delete(
             @PathVariable UUID exerciseId,
             @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch) {
-        catalog.deletePersonal(exerciseId, ExerciseEtagSupport.requireVersion(ifMatch));
+        catalog.deletePersonal(exerciseId, ETags.requireVersion(ifMatch));
         return ResponseEntity.noContent().build();
     }
 
     private static ResponseEntity<ExerciseCard> response(ExerciseCardView view) {
         ExerciseCard card = ExerciseWebMapper.toCard(view);
         return ResponseEntity.ok()
-                .eTag(ExerciseEtagSupport.fromVersion(card.version()))
+                .eTag(ETags.fromVersion(card.version()))
                 .body(card);
     }
 

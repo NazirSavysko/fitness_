@@ -1,5 +1,6 @@
 package com.fitness.user.web;
 
+import com.fitness.shared.web.ETags;
 import com.fitness.user.internal.service.SettingsService;
 import com.fitness.user.internal.service.SettingsView;
 import org.jspecify.annotations.Nullable;
@@ -35,13 +36,13 @@ public final class SettingsController {
             @RequestBody ObjectNode document) {
         return response(settingsService.patchCurrentSettings(
                 MergePatchMapper.settings(document),
-                EtagSupport.requireVersion(ifMatch)
+                ETags.requireVersion(ifMatch)
         ));
     }
 
     private static ResponseEntity<SettingsView> response(SettingsView view) {
         return ResponseEntity.ok()
-                .eTag(EtagSupport.fromVersion(view.version()))
+                .eTag(ETags.fromVersion(view.version()))
                 .body(view);
     }
 }

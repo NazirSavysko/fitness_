@@ -1,5 +1,6 @@
 package com.fitness.exercise.web;
 
+import com.fitness.shared.web.ETags;
 import com.fitness.shared.web.PageResponse;
 import com.fitness.exercise.internal.service.ExerciseAdminService;
 import com.fitness.exercise.internal.service.SubmissionReviewDecision;
@@ -53,7 +54,7 @@ public class AdminExerciseSubmissionController {
                 ExerciseWebMapper.toCard(view.exercise())
         );
         return ResponseEntity.ok()
-                .eTag(ExerciseEtagSupport.fromVersion(response.submission().version()))
+                .eTag(ETags.fromVersion(response.submission().version()))
                 .body(response);
     }
 
@@ -64,7 +65,7 @@ public class AdminExerciseSubmissionController {
         return reviewed(admin.review(
                 submissionId,
                 new SubmissionReviewDecision.Accepted(),
-                ExerciseEtagSupport.requireVersion(ifMatch)
+                ETags.requireVersion(ifMatch)
         ));
     }
 
@@ -76,7 +77,7 @@ public class AdminExerciseSubmissionController {
         return reviewed(admin.review(
                 submissionId,
                 new SubmissionReviewDecision.Rejected(request.reason()),
-                ExerciseEtagSupport.requireVersion(ifMatch)
+                ETags.requireVersion(ifMatch)
         ));
     }
 
@@ -84,7 +85,7 @@ public class AdminExerciseSubmissionController {
             com.fitness.exercise.internal.service.SubmissionView view) {
         ExerciseSubmissionResponse response = ExerciseWebMapper.toSubmission(view);
         return ResponseEntity.ok()
-                .eTag(ExerciseEtagSupport.fromVersion(response.version()))
+                .eTag(ETags.fromVersion(response.version()))
                 .body(response);
     }
 

@@ -1,5 +1,6 @@
 package com.fitness.user.web;
 
+import com.fitness.shared.web.ETags;
 import com.fitness.user.internal.service.ProfilePhotoService;
 import com.fitness.user.internal.service.ProfileService;
 import com.fitness.user.internal.service.ProfileView;
@@ -44,7 +45,7 @@ public final class ProfileController {
             @RequestBody ObjectNode document) {
         ProfileView view = profileService.patchCurrentProfile(
                 MergePatchMapper.profile(document),
-                EtagSupport.requireVersion(ifMatch)
+                ETags.requireVersion(ifMatch)
         );
         return response(view);
     }
@@ -55,19 +56,19 @@ public final class ProfileController {
             @Valid @RequestBody SetProfilePhotoRequest request) {
         return response(photoService.setCurrentPhoto(
                 request.mediaId(),
-                EtagSupport.requireVersion(ifMatch)
+                ETags.requireVersion(ifMatch)
         ));
     }
 
     @DeleteMapping(path = "/photo", version = "1")
     public ResponseEntity<ProfileView> clearPhoto(
             @RequestHeader(value = HttpHeaders.IF_MATCH, required = false) @Nullable String ifMatch) {
-        return response(photoService.clearCurrentPhoto(EtagSupport.requireVersion(ifMatch)));
+        return response(photoService.clearCurrentPhoto(ETags.requireVersion(ifMatch)));
     }
 
     private static ResponseEntity<ProfileView> response(ProfileView view) {
         return ResponseEntity.ok()
-                .eTag(EtagSupport.fromVersion(view.version()))
+                .eTag(ETags.fromVersion(view.version()))
                 .body(view);
     }
 

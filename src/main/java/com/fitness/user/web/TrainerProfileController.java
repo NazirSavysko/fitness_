@@ -1,5 +1,6 @@
 package com.fitness.user.web;
 
+import com.fitness.shared.web.ETags;
 import com.fitness.user.internal.service.CreateTrainerProfileCommand;
 import com.fitness.user.internal.service.TrainerLinkCommand;
 import com.fitness.user.internal.service.TrainerProfileView;
@@ -47,7 +48,7 @@ public final class TrainerProfileController {
             @Valid @RequestBody CreateTrainerProfileRequest request) {
         TrainerProfileView created = trainerService.createCurrentTrainerProfile(request.toCommand());
         return ResponseEntity.created(URI.create("/api/v1/me/trainer-profile"))
-                .eTag(EtagSupport.fromVersion(created.version()))
+                .eTag(ETags.fromVersion(created.version()))
                 .body(created);
     }
 
@@ -57,13 +58,13 @@ public final class TrainerProfileController {
             @RequestBody ObjectNode document) {
         return response(trainerService.patchCurrentTrainerProfile(
                 MergePatchMapper.trainer(document),
-                EtagSupport.requireVersion(ifMatch)
+                ETags.requireVersion(ifMatch)
         ));
     }
 
     private static ResponseEntity<TrainerProfileView> response(TrainerProfileView view) {
         return ResponseEntity.ok()
-                .eTag(EtagSupport.fromVersion(view.version()))
+                .eTag(ETags.fromVersion(view.version()))
                 .body(view);
     }
 
