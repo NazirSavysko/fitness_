@@ -13,6 +13,7 @@ import com.fitness.user.internal.domain.WeightMeasurement;
 import com.fitness.user.internal.service.ProfileView;
 import com.fitness.user.internal.service.SettingsView;
 import com.fitness.user.internal.service.SpecializationView;
+import com.fitness.user.internal.service.TrainerDirectoryEntry;
 import com.fitness.user.internal.service.TrainerLinkView;
 import com.fitness.user.internal.service.TrainerProfileView;
 import com.fitness.user.internal.service.WeightEntryView;
@@ -133,6 +134,21 @@ public final class UserMapper {
                 trainer.acceptingClients(),
                 specializations,
                 links
+        );
+    }
+
+    /** One directory row: enough to choose from, without the full card for every result. */
+    public static TrainerDirectoryEntry toDirectoryEntry(UserProfile profile, TrainerProfile trainer) {
+        return new TrainerDirectoryEntry(
+                profile.id(),
+                displayName(profile),
+                profile.photoMediaId(),
+                trainer.experienceYears(),
+                trainer.acceptingClients(),
+                trainer.specializations().stream()
+                        .sorted(SPECIALIZATION_ORDER)
+                        .map(item -> new TrainerSpecializationSummary(item.id(), item.code(), item.name()))
+                        .toList()
         );
     }
 

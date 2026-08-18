@@ -46,6 +46,7 @@ class TrainerServiceSecurityTest {
                 provisioningService,
                 trainerRepository,
                 specializationRepository,
+                mock(com.fitness.user.internal.repository.UserProfileRepository.class),
                 userFacade,
                 Clock.fixed(Instant.parse("2026-08-14T12:00:00Z"), ZoneOffset.UTC)
         );

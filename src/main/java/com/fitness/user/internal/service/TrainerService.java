@@ -11,18 +11,24 @@ import com.fitness.user.api.TrainerPublicProfile;
 import com.fitness.user.api.UserFacade;
 import com.fitness.user.internal.domain.TrainerProfile;
 import com.fitness.user.internal.domain.TrainerSpecialization;
+import com.fitness.user.internal.domain.UserProfile;
 import com.fitness.user.internal.mapper.UserMapper;
 import com.fitness.user.internal.repository.TrainerProfileRepository;
 import com.fitness.user.internal.repository.TrainerSpecializationRepository;
+import com.fitness.user.internal.repository.UserProfileRepository;
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -36,6 +42,7 @@ public class TrainerService {
     private final UserProvisioningService provisioningService;
     private final TrainerProfileRepository trainerRepository;
     private final TrainerSpecializationRepository specializationRepository;
+    private final UserProfileRepository profileRepository;
     private final UserFacade userFacade;
     private final Clock clock;
 
@@ -44,6 +51,7 @@ public class TrainerService {
             UserProvisioningService provisioningService,
             TrainerProfileRepository trainerRepository,
             TrainerSpecializationRepository specializationRepository,
+            UserProfileRepository profileRepository,
             UserFacade userFacade,
             Clock clock
     ) {
@@ -51,6 +59,7 @@ public class TrainerService {
         this.provisioningService = provisioningService;
         this.trainerRepository = trainerRepository;
         this.specializationRepository = specializationRepository;
+        this.profileRepository = profileRepository;
         this.userFacade = userFacade;
         this.clock = clock;
     }
@@ -130,6 +139,41 @@ public class TrainerService {
     public TrainerPublicProfile getPublicTrainerProfile(UUID trainerUserId) {
         requireVerifiedUser();
         return userFacade.requirePublicTrainer(trainerUserId);
+    }
+
+    /**
+     * The trainer directory (docs/09 §9.1). Without it a client has no way to find anybody to send a
+     * request to, so nothing in the coaching flow is reachable.
+     *
+     * <p>Three queries whatever the page size: the identifiers, then the trainers with their
+     * specialisations, then the profiles for the names. Ordering comes from the first query and is
+     * preserved through the other two.
+     */
+    @Transactional(readOnly = true)
+    public Page<TrainerDirectoryEntry> searchTrainers(TrainerSearchQuery query, Pageable pageable) {
+        requireVerifiedUser();
+        Page<UUID> ids = trainerRepository.searchIds(
+                query.acceptingClientsOnly(),
+                query.namePattern(),
+                query.specializationIds().isEmpty() ? null : query.specializationIds(),
+                pageable);
+        if (ids.isEmpty()) {
+            return Page.empty(pageable);
+        }
+        Map<UUID, TrainerProfile> trainers = trainerRepository
+                .findAllWithSpecializations(ids.getContent()).stream()
+                .collect(Collectors.toMap(TrainerProfile::userId, trainer -> trainer));
+        Map<UUID, UserProfile> profiles = profileRepository.findAllById(ids.getContent()).stream()
+                .collect(Collectors.toMap(UserProfile::id, profile -> profile));
+        return ids.map(userId -> {
+            TrainerProfile trainer = trainers.get(userId);
+            UserProfile profile = profiles.get(userId);
+            if (trainer == null || profile == null) {
+                throw new NotFoundException(
+                        ErrorCode.TRAINER_PROFILE_NOT_FOUND, "Trainer profile was not found");
+            }
+            return UserMapper.toDirectoryEntry(profile, trainer);
+        });
     }
 
     @Transactional(readOnly = true)
