@@ -88,20 +88,29 @@ class PlanTreeQueryCountIntegrationTest {
         registry.add("spring.docker.compose.enabled", () -> false);
     }
 
-    @Autowired
-    private PlanStore store;
+    // Constructor injection, not fields. Modulith's runtime verification refuses field injection
+    // inside a module, and it refuses it for the whole context: these five fields failed every
+    // integration test that shared this context, not only this class's own.
+    private final PlanStore store;
+    private final ExerciseFacade exercises;
+    private final EntityManager entityManager;
+    private final EntityManagerFactory entityManagerFactory;
+    private final JdbcTemplate jdbc;
 
     @Autowired
-    private ExerciseFacade exercises;
-
-    @Autowired
-    private EntityManager entityManager;
-
-    @Autowired
-    private EntityManagerFactory entityManagerFactory;
-
-    @Autowired
-    private JdbcTemplate jdbc;
+    PlanTreeQueryCountIntegrationTest(
+            PlanStore store,
+            ExerciseFacade exercises,
+            EntityManager entityManager,
+            EntityManagerFactory entityManagerFactory,
+            JdbcTemplate jdbc
+    ) {
+        this.store = store;
+        this.exercises = exercises;
+        this.entityManager = entityManager;
+        this.entityManagerFactory = entityManagerFactory;
+        this.jdbc = jdbc;
+    }
 
     private UUID planId;
     private List<UUID> catalogueIds;
@@ -204,8 +213,9 @@ class PlanTreeQueryCountIntegrationTest {
             UUID exerciseId = UUID.randomUUID();
             jdbc.update("""
                     INSERT INTO exercise_data.exercise
-                        (id, name, primary_muscle_id, measurement_type, is_custom, owner_user_id)
-                    VALUES (?, ?, ?, 'WEIGHT_REPS', FALSE, NULL)
+                        (id, name, primary_muscle_id, measurement_type, is_custom, owner_user_id,
+                         created_at, updated_at)
+                    VALUES (?, ?, ?, 'WEIGHT_REPS', FALSE, NULL, now(), now())
                     """, exerciseId, "Query fixture " + index, muscleGroupId);
             ids.add(exerciseId);
         }

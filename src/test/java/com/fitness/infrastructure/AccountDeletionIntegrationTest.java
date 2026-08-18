@@ -192,6 +192,16 @@ class AccountDeletionIntegrationTest {
                 VALUES (?, ?, ?, 'PENDING', now(), now())
                 """, UUID.randomUUID(), exerciseId, userId);
 
+        // docs/11 §11.6: an erased account keeps no files. An uploaded video is the case that
+        // matters — a pending upload would be swept by the abandoned-upload job anyway, so it would
+        // not prove the deletion chain reached this module.
+        jdbc.update("""
+                INSERT INTO media_data.media_file
+                    (id, owner_user_id, purpose, storage_key, content_type, size_bytes,
+                     duration_sec, status, created_at, uploaded_at, version)
+                VALUES (?, ?, 'WORKOUT_VIDEO', ?, 'video/mp4', 1024, 30, 'UPLOADED', now(), now(), 0)
+                """, UUID.randomUUID(), userId, "media/" + userId + "/" + UUID.randomUUID());
+
         // The session records a catalogue exercise, deliberately not the person's own one: their
         // personal exercise has to be unused so that deletion is the expected outcome for it. The
         // keep-and-mark path has a test of its own.
@@ -307,6 +317,7 @@ class AccountDeletionIntegrationTest {
         rows.put("exercise_data.exercise_submission",
                 count("exercise_data.exercise_submission", "author_user_id", userId));
         rows.put("exercise_data.exercise", count("exercise_data.exercise", "owner_user_id", userId));
+        rows.put("media_data.media_file", count("media_data.media_file", "owner_user_id", userId));
         return rows;
     }
 

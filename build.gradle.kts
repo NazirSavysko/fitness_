@@ -21,6 +21,9 @@ repositories {
 dependencyManagement {
     imports {
         mavenBom("org.springframework.modulith:spring-modulith-bom:2.1.0")
+        // The object store of docs/11 §11.4. One BOM so the S3 client and its presigner, which have
+        // to agree on the signing implementation, can never drift apart.
+        mavenBom("software.amazon.awssdk:bom:2.53.1")
     }
 }
 
@@ -34,6 +37,11 @@ dependencies {
     implementation("org.springframework.modulith:spring-modulith-starter-jdbc")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-ui:3.0.3")
     implementation("org.jspecify:jspecify:1.0.0")
+
+    // The object store of docs/11 §11.4. The presigner is what makes an upload link short-lived,
+    // and it has to share a signing implementation with the client, hence the BOM above.
+    implementation("software.amazon.awssdk:s3")
+    implementation("software.amazon.awssdk:apache-client")
 
     runtimeOnly("org.springframework.modulith:spring-modulith-runtime")
 
@@ -64,6 +72,10 @@ dependencies {
     testImplementation("org.springframework.modulith:spring-modulith-starter-test")
     testImplementation("org.testcontainers:testcontainers-junit-jupiter")
     testImplementation("org.testcontainers:testcontainers-postgresql")
+    // A pre-signed link is signed arithmetic: a fake object store would accept whatever this
+    // application produced, including a signature the real thing rejects. MinIO is the closest
+    // local stand-in for S3 (docs/11 §11.4).
+    testImplementation("org.testcontainers:testcontainers-minio")
     testRuntimeOnly("org.junit.platform:junit-platform-launcher")
 }
 

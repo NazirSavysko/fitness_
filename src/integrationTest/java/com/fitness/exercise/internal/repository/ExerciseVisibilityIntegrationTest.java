@@ -5,7 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import com.fitness.FitnessApplication;
 import com.fitness.exercise.api.MeasurementType;
 import com.fitness.exercise.internal.domain.Exercise;
-import com.fitness.exercise.internal.domain.ExerciseCharacter;
+import com.fitness.exercise.api.ExerciseCharacter;
 import com.fitness.exercise.internal.domain.ExerciseName;
 import com.fitness.exercise.internal.domain.ExerciseSubmission;
 import com.fitness.exercise.internal.mapper.ExerciseMapper;

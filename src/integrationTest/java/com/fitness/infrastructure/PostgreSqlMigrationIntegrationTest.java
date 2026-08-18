@@ -50,17 +50,18 @@ class PostgreSqlMigrationIntegrationTest {
         MigrateResult workoutResult = workoutFlyway.migrate();
 
         assertThat(rootResult.success).isTrue();
-        assertThat(rootResult.migrationsExecuted).isEqualTo(5);
+        // One per module schema, plus V7 relocating the citext extension and V8 adding media_data.
+        assertThat(rootResult.migrationsExecuted).isEqualTo(8);
         assertThat(workoutResult.success).isTrue();
-        assertThat(workoutResult.migrationsExecuted).isEqualTo(1);
+        assertThat(workoutResult.migrationsExecuted).isEqualTo(2);
         assertThat(authResult.success).isTrue();
-        assertThat(authResult.migrationsExecuted).isEqualTo(1);
+        assertThat(authResult.migrationsExecuted).isEqualTo(2);
         assertThat(userResult.success).isTrue();
-        assertThat(userResult.migrationsExecuted).isEqualTo(2);
+        assertThat(userResult.migrationsExecuted).isEqualTo(3);
         assertThat(exerciseResult.success).isTrue();
-        assertThat(exerciseResult.migrationsExecuted).isEqualTo(2);
+        assertThat(exerciseResult.migrationsExecuted).isEqualTo(4);
         assertThat(planResult.success).isTrue();
-        assertThat(planResult.migrationsExecuted).isEqualTo(1);
+        assertThat(planResult.migrationsExecuted).isEqualTo(2);
 
         try (Connection connection = connection()) {
             assertThat(schemas(connection)).contains(
@@ -155,17 +156,17 @@ class PostgreSqlMigrationIntegrationTest {
             // Versions rather than row counts: a history table also holds a baseline row and, for
             // the root instance, a schema-creation row, neither of which is a migration.
             assertThat(appliedVersions(connection, "flyway_schema_history"))
-                    .containsExactlyInAnyOrder("1", "2", "3", "4", "5");
+                    .containsExactlyInAnyOrder("1", "2", "3", "4", "5", "6", "7", "8");
             assertThat(appliedVersions(connection, "flyway_schema_history_workout"))
-                    .containsExactlyInAnyOrder("0", "1");
+                    .containsExactlyInAnyOrder("0", "1", "2");
             assertThat(appliedVersions(connection, "flyway_schema_history_auth"))
-                    .containsExactlyInAnyOrder("0", "1");
+                    .containsExactlyInAnyOrder("0", "1", "2");
             assertThat(appliedVersions(connection, "flyway_schema_history_user"))
-                    .containsExactlyInAnyOrder("0", "1", "2");
+                    .containsExactlyInAnyOrder("0", "1", "2", "3");
             assertThat(appliedVersions(connection, "flyway_schema_history_exercise"))
-                    .containsExactlyInAnyOrder("0", "1", "2");
+                    .containsExactlyInAnyOrder("0", "1", "2", "3", "4");
             assertThat(appliedVersions(connection, "flyway_schema_history_plan"))
-                    .containsExactlyInAnyOrder("0", "1");
+                    .containsExactlyInAnyOrder("0", "1", "2");
             assertThat(queryInt(connection,
                     "SELECT count(*) FROM exercise_data.muscle_group WHERE active"))
                     .isEqualTo(10);
@@ -247,9 +248,10 @@ class PostgreSqlMigrationIntegrationTest {
         UUID catalogueId = UUID.fromString("dddddddd-dddd-7ddd-8ddd-dddddddddddd");
 
         execute(connection, "INSERT INTO workout_data.workout_session "
-                + "(id, user_id, day_name, status, started_at, user_timezone, workout_date) VALUES ('"
+                + "(id, user_id, day_name, status, started_at, user_timezone, workout_date, "
+                + "created_at, updated_at) VALUES ('"
                 + sessionId + "', '" + userId + "', 'Day A', 'IN_PROGRESS', CURRENT_TIMESTAMP, "
-                + "'Europe/Kyiv', CURRENT_DATE)");
+                + "'Europe/Kyiv', CURRENT_DATE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
         execute(connection, "INSERT INTO workout_data.workout_block "
                 + "(id, session_id, type, order_index, planned_rounds, rest_after_round_sec) VALUES ('"
                 + blockId + "', '" + sessionId + "', 'SINGLE', 0, 3, 120)");
@@ -266,15 +268,17 @@ class PostgreSqlMigrationIntegrationTest {
 
         // Only one session may be running for one person.
         assertThatThrownBy(() -> execute(connection, "INSERT INTO workout_data.workout_session "
-                + "(id, user_id, day_name, status, started_at, user_timezone, workout_date) VALUES ('"
+                + "(id, user_id, day_name, status, started_at, user_timezone, workout_date, "
+                + "created_at, updated_at) VALUES ('"
                 + UUID.randomUUID() + "', '" + userId + "', 'Day B', 'IN_PROGRESS', CURRENT_TIMESTAMP, "
-                + "'Europe/Kyiv', CURRENT_DATE)"))
+                + "'Europe/Kyiv', CURRENT_DATE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"))
                 .isInstanceOf(SQLException.class);
         // A session that is over always carries an end time.
         assertThatThrownBy(() -> execute(connection, "INSERT INTO workout_data.workout_session "
-                + "(id, user_id, day_name, status, started_at, user_timezone, workout_date) VALUES ('"
+                + "(id, user_id, day_name, status, started_at, user_timezone, workout_date, "
+                + "created_at, updated_at) VALUES ('"
                 + UUID.randomUUID() + "', '" + UUID.randomUUID() + "', 'Day C', 'COMPLETED', "
-                + "CURRENT_TIMESTAMP, 'Europe/Kyiv', CURRENT_DATE)"))
+                + "CURRENT_TIMESTAMP, 'Europe/Kyiv', CURRENT_DATE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)"))
                 .isInstanceOf(SQLException.class);
         // docs/06 §6.8: at most five steps in one set.
         assertThatThrownBy(() -> execute(connection, "INSERT INTO workout_data.workout_set_step "
@@ -308,8 +312,9 @@ class PostgreSqlMigrationIntegrationTest {
         UUID ownerId = UUID.fromString("eeeeeeee-1111-4111-8111-111111111111");
 
         execute(connection, "INSERT INTO plan_data.training_plan "
-                + "(id, owner_user_id, author_user_id, name, kind, status) VALUES ('"
-                + planId + "', '" + ownerId + "', '" + ownerId + "', 'Migration fixture', 'PERSONAL', 'DRAFT')");
+                + "(id, owner_user_id, author_user_id, name, kind, status, created_at, updated_at) VALUES ('"
+                + planId + "', '" + ownerId + "', '" + ownerId + "', 'Migration fixture', 'PERSONAL', 'DRAFT', "
+                + "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
         execute(connection, "INSERT INTO plan_data.plan_day (id, plan_id, name, order_index) VALUES ('"
                 + dayId + "', '" + planId + "', 'Day A', 0)");
         execute(connection, "INSERT INTO plan_data.plan_block "
@@ -377,11 +382,17 @@ class PostgreSqlMigrationIntegrationTest {
                 POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
     }
 
+    /**
+     * Every module schema. The list used to stop at five while the assertion above asked for
+     * {@code auth_data}, so the query could not have returned what the test demanded — it had been
+     * self-contradictory since the auth module landed, and the suite was never green enough to say so.
+     */
     private static Set<String> schemas(Connection connection) throws SQLException {
         return queryStrings(connection,
                 "SELECT schema_name FROM information_schema.schemata "
                         + "WHERE schema_name IN "
-                        + "('platform_data', 'user_data', 'exercise_data', 'plan_data', 'workout_data')");
+                        + "('platform_data', 'auth_data', 'media_data', 'user_data', 'exercise_data', "
+                        + "'plan_data', 'workout_data', 'coaching_data')");
     }
 
     private static Set<String> tables(Connection connection, String schema) throws SQLException {
@@ -417,14 +428,18 @@ class PostgreSqlMigrationIntegrationTest {
         UUID specializationId = UUID.fromString("10000000-0000-4000-8000-000000000001");
 
         try (PreparedStatement profile = connection.prepareStatement(
-                "INSERT INTO user_data.user_profile (id) VALUES (?)");
+                "INSERT INTO user_data.user_profile (id, created_at, updated_at) "
+                        + "VALUES (?, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
              PreparedStatement settings = connection.prepareStatement(
-                     "INSERT INTO user_data.user_settings (user_id) VALUES (?)");
+                     "INSERT INTO user_data.user_settings (user_id, updated_at) "
+                             + "VALUES (?, CURRENT_TIMESTAMP)");
              PreparedStatement weight = connection.prepareStatement(
                      "INSERT INTO user_data.user_weight_measurement "
-                             + "(id, user_id, weight_kg, measured_at) VALUES (?, ?, 82.500, CURRENT_TIMESTAMP)");
+                             + "(id, user_id, weight_kg, measured_at, created_at) "
+                             + "VALUES (?, ?, 82.500, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
              PreparedStatement trainer = connection.prepareStatement(
-                     "INSERT INTO user_data.trainer_profile (user_id, accepting_clients) VALUES (?, FALSE)");
+                     "INSERT INTO user_data.trainer_profile (user_id, accepting_clients, created_at, updated_at) "
+                             + "VALUES (?, FALSE, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
              PreparedStatement specialization = connection.prepareStatement(
                      "INSERT INTO user_data.trainer_profile_specialization "
                              + "(trainer_user_id, specialization_id) VALUES (?, ?)");
@@ -482,8 +497,10 @@ class PostgreSqlMigrationIntegrationTest {
 
         try (PreparedStatement exercise = connection.prepareStatement(
                 "INSERT INTO exercise_data.exercise "
-                        + "(id, external_id, name, primary_muscle_id, measurement_type, is_custom, owner_user_id) "
-                        + "VALUES (?, 'migration-fixture', 'Migration fixture', ?, 'REPS_ONLY', FALSE, NULL)");
+                        + "(id, external_id, name, primary_muscle_id, measurement_type, is_custom, owner_user_id, "
+                        + "created_at, updated_at) "
+                        + "VALUES (?, 'migration-fixture', 'Migration fixture', ?, 'REPS_ONLY', FALSE, NULL, "
+                        + "CURRENT_TIMESTAMP, CURRENT_TIMESTAMP)");
              PreparedStatement equipment = connection.prepareStatement(
                      "INSERT INTO exercise_data.exercise_equipment (exercise_id, equipment_id) VALUES (?, ?)")) {
             exercise.setObject(1, exerciseId);

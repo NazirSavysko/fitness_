@@ -19,10 +19,29 @@ import org.springframework.core.type.filter.AssignableTypeFilter;
  */
 class WorkoutPortImplementationsTest {
 
-    /** {@code media} is the last module still waiting; {@code coaching} arrived and took its port. */
+    /**
+     * {@code media} has arrived, and with it the last stand-in in this module is gone.
+     *
+     * <p>Until now {@code TemporaryMediaAdapter} answered every media question with a polite
+     * nothing, which meant {@code WorkoutVideoController} accepted uploads that went nowhere. This
+     * asserts the replacement is real and that no stand-in for this port is left on the classpath.
+     */
     @Test
-    void mediaIsStillAStandIn() {
-        assertStandIn(MediaPort.class, "media");
+    void mediaIsAnsweredForRealAndTheStandInIsGone() {
+        Class<?> implementation = onlyImplementationOf(MediaPort.class);
+
+        assertThat(implementation.getName())
+                .isEqualTo("com.fitness.workout.internal.service.MediaAdapter");
+        assertThat(implementation.getAnnotation(TemporaryPortImplementation.class)).isNull();
+    }
+
+    /** Every port this module declares is now answered by the module that owns the data. */
+    @Test
+    void noStandInIsLeftInThisModule() {
+        assertThat(implementationsOf(MediaPort.class)).allSatisfy(implementation ->
+                assertThat(implementation.getAnnotation(TemporaryPortImplementation.class)).isNull());
+        assertThat(implementationsOf(CoachingPort.class)).allSatisfy(implementation ->
+                assertThat(implementation.getAnnotation(TemporaryPortImplementation.class)).isNull());
     }
 
     @Test
