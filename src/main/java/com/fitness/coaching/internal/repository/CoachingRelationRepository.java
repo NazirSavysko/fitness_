@@ -1,5 +1,6 @@
 package com.fitness.coaching.internal.repository;
 
+import com.fitness.coaching.api.ActiveCoaching;
 import com.fitness.coaching.api.RelationStatus;
 import com.fitness.coaching.internal.domain.CoachingRelation;
 import java.time.Instant;
@@ -80,4 +81,13 @@ interface CoachingRelationRepository extends JpaRepository<CoachingRelation, UUI
              ORDER BY relation.createdAt ASC
             """)
     List<UUID> findExpiredRequestIds(@Param("cutoff") Instant cutoff, Pageable pageable);
+
+    @Query("""
+            SELECT new com.fitness.coaching.api.ActiveCoaching(
+                       relation.trainerUserId, relation.clientUserId)
+              FROM CoachingRelation relation
+             WHERE relation.status = com.fitness.coaching.api.RelationStatus.ACTIVE
+             ORDER BY relation.trainerUserId ASC, relation.clientUserId ASC
+            """)
+    List<ActiveCoaching> findActiveRelations();
 }

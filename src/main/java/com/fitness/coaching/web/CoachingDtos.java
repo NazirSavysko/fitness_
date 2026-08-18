@@ -1,8 +1,8 @@
 package com.fitness.coaching.web;
 
+import com.fitness.coaching.api.RequestedBy;
 import com.fitness.coaching.api.RelationStatus;
 import com.fitness.coaching.internal.domain.CoachingRelation;
-import com.fitness.coaching.internal.domain.RequestedBy;
 import com.fitness.shared.validation.SafeRichText;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;

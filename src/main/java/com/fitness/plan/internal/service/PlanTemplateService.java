@@ -1,6 +1,7 @@
 package com.fitness.plan.internal.service;
 
 import com.fitness.auth.api.CurrentUser;
+import com.fitness.plan.api.event.PlanAssignedToClient;
 import com.fitness.plan.internal.domain.PlanKind;
 import com.fitness.plan.internal.domain.TrainingPlan;
 import com.fitness.plan.internal.mapper.PlanTreeMapper;
@@ -13,6 +14,7 @@ import java.time.Clock;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.jspecify.annotations.Nullable;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -33,6 +35,7 @@ public class PlanTemplateService {
     private final PlanLookup lookup;
     private final PlanAccessRules access;
     private final CoachingPort coaching;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
     @Transactional(readOnly = true)
@@ -79,6 +82,10 @@ public class PlanTemplateService {
                 name == null ? template.details() : template.details().renamedTo(name),
                 UUID::randomUUID,
                 clock.instant()));
-        return PlanTreeMapper.toSummary(store.save(applied));
+        TrainingPlan saved = store.save(applied);
+        events.publishEvent(new PlanAssignedToClient(
+                UUID.randomUUID(), saved.getId(), saved.details().name(),
+                clientId, trainer.userId(), clock.instant()));
+        return PlanTreeMapper.toSummary(saved);
     }
 }

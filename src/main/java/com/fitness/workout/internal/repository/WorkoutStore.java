@@ -175,6 +175,18 @@ public class WorkoutStore {
         return sessions.deleteAllOfUser(userId);
     }
 
+    /** When each of these people last trained. One query, whatever the size of the list. */
+    public Map<UUID, Instant> lastWorkoutAt(Collection<UUID> userIds) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, Instant> latest = new java.util.HashMap<>();
+        for (Object[] row : sessions.findLastWorkoutAt(userIds, RECORDED)) {
+            latest.put((UUID) row[0], (Instant) row[1]);
+        }
+        return Map.copyOf(latest);
+    }
+
     /** Recorded sessions, oldest first, so the backfill replays history in the order it happened. */
     public List<UUID> findRecordedSessionIds(int page, int size) {
         return sessions.findRecordedSessionIds(

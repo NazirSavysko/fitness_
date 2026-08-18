@@ -1,5 +1,6 @@
 package com.fitness.coaching.internal.domain;
 
+import com.fitness.coaching.api.RequestedBy;
 import com.fitness.coaching.api.RelationStatus;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;

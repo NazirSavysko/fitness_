@@ -1,5 +1,6 @@
 package com.fitness.coaching.internal.repository;
 
+import com.fitness.coaching.api.ActiveCoaching;
 import com.fitness.coaching.api.RelationStatus;
 import com.fitness.coaching.internal.domain.CoachingRelation;
 import java.time.Instant;
@@ -36,6 +37,10 @@ public class CoachingStore {
 
     public List<UUID> findActiveClientsOf(UUID trainerId) {
         return relations.findActiveClientIds(trainerId);
+    }
+
+    public List<ActiveCoaching> findActiveRelations() {
+        return relations.findActiveRelations();
     }
 
     public Optional<CoachingRelation> findOccupyingSlot(UUID clientId) {

@@ -1,5 +1,6 @@
 package com.fitness.coaching.internal.service;
 
+import com.fitness.coaching.api.ActiveCoaching;
 import com.fitness.coaching.api.CoachingFacade;
 import com.fitness.coaching.internal.repository.CoachingStore;
 import java.util.List;
@@ -46,5 +47,11 @@ public class JpaCoachingFacade implements CoachingFacade {
     @Transactional(readOnly = true)
     public List<UUID> activeClientsOf(UUID trainerId) {
         return store.findActiveClientsOf(trainerId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ActiveCoaching> activeRelations() {
+        return store.findActiveRelations();
     }
 }

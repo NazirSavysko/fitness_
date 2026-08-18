@@ -4,7 +4,9 @@ import com.fitness.auth.api.ApplicationRole;
 import com.fitness.auth.api.CurrentUser;
 import com.fitness.auth.api.CurrentUserProvider;
 import com.fitness.coaching.api.RelationStatus;
+import com.fitness.coaching.api.event.CoachingRelationDeclined;
 import com.fitness.coaching.api.event.CoachingRelationEnded;
+import com.fitness.coaching.api.event.CoachingRelationRequested;
 import com.fitness.coaching.api.event.CoachingRelationEstablished;
 import com.fitness.coaching.api.event.CoachingRelationResumed;
 import com.fitness.coaching.api.event.CoachingRelationSuspended;
@@ -58,8 +60,10 @@ public class CoachingService {
         requireNoActiveTrainer(client.userId());
         requireNoPendingRequest(trainerId, client.userId());
         requireTrainerAcceptingClients(trainerId);
-        return persist(CoachingRelation.requestedByClient(
+        CoachingRelation relation = persist(CoachingRelation.requestedByClient(
                 UUID.randomUUID(), trainerId, client.userId(), message, clock.instant()));
+        announceRequest(relation, client.userId(), trainerId);
+        return relation;
     }
 
     /** A trainer invites somebody. */
@@ -68,8 +72,10 @@ public class CoachingService {
         CurrentUser trainer = verifiedTrainer();
         requireNoActiveTrainer(clientId);
         requireNoPendingRequest(trainer.userId(), clientId);
-        return persist(CoachingRelation.invitedByTrainer(
+        CoachingRelation relation = persist(CoachingRelation.invitedByTrainer(
                 UUID.randomUUID(), trainer.userId(), clientId, message, clock.instant()));
+        announceRequest(relation, trainer.userId(), clientId);
+        return relation;
     }
 
     @Transactional
@@ -176,6 +182,7 @@ public class CoachingService {
             return false;
         }
         announce(relation);
+        announceRefusal(relation);
         return true;
     }
 
@@ -189,6 +196,8 @@ public class CoachingService {
             events.publishEvent(new CoachingRelationEnded(
                     UUID.randomUUID(), relation.getId(), relation.getTrainerUserId(),
                     relation.getClientUserId(), user.userId(), clock.instant()));
+        } else {
+            announceRefusal(relation);
         }
         return relation;
     }
@@ -197,6 +206,27 @@ public class CoachingService {
     private void announce(CoachingRelation relation) {
         events.publishEvent(
                 new RelationStatusChanged(relation.getTrainerUserId(), relation.getClientUserId()));
+    }
+
+    /**
+     * docs/21 §21.7: the recipient has to hear that somebody wants to work with them. Both parties
+     * and the direction travel with the event, so {@code notification} can render the message
+     * without asking this module anything (docs/12 §12.4).
+     */
+    private void announceRequest(CoachingRelation relation, UUID senderId, UUID recipientId) {
+        events.publishEvent(new CoachingRelationRequested(
+                UUID.randomUUID(), relation.getId(), senderId, recipientId,
+                relation.getRequestedBy(), relation.getRequestMessage(), clock.instant()));
+    }
+
+    /**
+     * A request that ended without becoming a collaboration -- declined, cancelled or expired. One
+     * event covers the three, because only the wording of the message differs.
+     */
+    private void announceRefusal(CoachingRelation relation) {
+        events.publishEvent(new CoachingRelationDeclined(
+                UUID.randomUUID(), relation.getId(), relation.getTrainerUserId(),
+                relation.getClientUserId(), relation.getStatus(), clock.instant()));
     }
 
     private CoachingRelation persist(CoachingRelation relation) {

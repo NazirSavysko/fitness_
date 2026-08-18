@@ -24,4 +24,16 @@ public interface CoachingFacade {
     boolean hasActiveTrainer(UUID clientId);
 
     List<UUID> activeClientsOf(UUID trainerId);
+
+    /**
+     * Every live pair, for the jobs that have to sweep all of them.
+     *
+     * <p>Needed because a job cannot start from a trainer it does not know about. docs/21 §21.6 gives
+     * the client-inactivity sweep to {@code workout}, which sits above this module and may ask it
+     * questions -- the reverse would invert the dependency order of docs/20 §20.3.
+     *
+     * <p>Not cached: a sweep wants the truth once a day, and caching a whole-table answer beside the
+     * per-pair cache would be a second source of it.
+     */
+    List<ActiveCoaching> activeRelations();
 }

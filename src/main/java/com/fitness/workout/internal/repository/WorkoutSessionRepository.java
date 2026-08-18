@@ -125,4 +125,18 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
     @Modifying(flushAutomatically = true, clearAutomatically = true)
     @Query("DELETE FROM WorkoutSession session WHERE session.userId = :userId")
     int deleteAllOfUser(@Param("userId") UUID userId);
+
+    /**
+     * When each of these people last trained, in one query rather than one per client, so the daily
+     * inactivity sweep does not turn into a query per coaching pair.
+     */
+    @Query("""
+            SELECT session.userId, MAX(session.startedAt)
+              FROM WorkoutSession session
+             WHERE session.userId IN :userIds AND session.status IN :statuses
+             GROUP BY session.userId
+            """)
+    List<Object[]> findLastWorkoutAt(
+            @Param("userIds") Collection<UUID> userIds,
+            @Param("statuses") Collection<WorkoutStatus> statuses);
 }
