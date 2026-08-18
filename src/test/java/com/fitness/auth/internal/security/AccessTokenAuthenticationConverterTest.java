@@ -14,6 +14,10 @@ import org.springframework.security.oauth2.jwt.Jwt;
 
 class AccessTokenAuthenticationConverterTest {
 
+    /** docs/31 decision 59: no test depends on the real clock. These tokens only have to carry a
+     * consistent issued/expiry pair for the converter to read; the instant itself is arbitrary. */
+    private static final Instant ISSUED_AT = Instant.parse("2026-08-14T12:00:00Z");
+
     private final AccessTokenAuthenticationConverter converter = new AccessTokenAuthenticationConverter();
 
     @Test
@@ -53,8 +57,8 @@ class AccessTokenAuthenticationConverterTest {
                 .claim("email", "member@example.test")
                 .claim("email_verified", true)
                 .claim("roles", List.of("USER"))
-                .issuedAt(Instant.now())
-                .expiresAt(Instant.now().plusSeconds(900))
+                .issuedAt(ISSUED_AT)
+                .expiresAt(ISSUED_AT.plusSeconds(900))
                 .build();
 
         assertThatThrownBy(() -> converter.convert(jwt))
@@ -70,8 +74,8 @@ class AccessTokenAuthenticationConverterTest {
                     claims.put("email_verified", emailVerified);
                     claims.put("roles", roles);
                 })
-                .issuedAt(Instant.now())
-                .expiresAt(Instant.now().plusSeconds(900))
+                .issuedAt(ISSUED_AT)
+                .expiresAt(ISSUED_AT.plusSeconds(900))
                 .build();
     }
 }

@@ -8,6 +8,8 @@ import com.fitness.exercise.spi.ExerciseMediaPort;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneOffset;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Map;
@@ -19,6 +21,10 @@ import org.springframework.core.io.DefaultResourceLoader;
 import tools.jackson.databind.json.JsonMapper;
 
 class ExerciseSeedLoaderTest {
+
+    /** docs/31 decision 59: no test depends on the real clock. The loader only stamps rows with it. */
+    private static final Clock FIXED_CLOCK =
+            Clock.fixed(Instant.parse("2026-08-14T12:00:00Z"), ZoneOffset.UTC);
 
     @TempDir
     Path temporaryDirectory;
@@ -79,7 +85,7 @@ class ExerciseSeedLoaderTest {
                 new DefaultResourceLoader(),
                 mediaPort,
                 writer,
-                Clock.systemUTC());
+                FIXED_CLOCK);
     }
 
     private ExerciseSeedProperties properties(Path source, Path images, boolean failOnMissingImage) {
