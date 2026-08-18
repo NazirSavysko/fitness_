@@ -13,13 +13,27 @@ git clone …
 cd fitness
 ./scripts/bootstrap.sh
 docker compose up -d
-./gradlew bootRun
+./gradlew bootRun --args='--spring.profiles.active=dev,exercise-seed'
 ```
 
 `bootstrap.sh` generates the RSA signing key pair and every secret that can be generated — the
 database password and the object-storage keys — and writes them to `.env`. It refuses to overwrite an
 existing `.env`; pass `--force` if you mean it. `bootRun` reads `.env` for you, so there is nothing to
 export by hand.
+
+The `exercise-seed` profile imports the starter catalogue that ships in this repository — about forty
+exercises across every muscle group and every kind of equipment. Without it the catalogue is empty,
+the catalogue screen has nothing to show and the programme builder cannot be exercised, which
+docs/30 §30.4 step 2 counts as not done. The import is idempotent, so leaving the profile on costs
+nothing on later starts; drop it (`--args='--spring.profiles.active=dev'`) once the catalogue is in
+place. It never runs on a production startup: no profile, no import.
+
+For the full 800-exercise dataset with images, see
+[Import the full exercise dataset](#import-the-full-exercise-dataset) below.
+
+**On Windows**, Docker Desktop's `com.docker.service` is installed with manual start and starting it
+needs elevation. Launch Docker Desktop before `docker compose up -d`, and accept the prompt if
+Windows asks. `docker version` printing a server version is the check that it is ready.
 
 Then:
 
@@ -106,15 +120,20 @@ In Swagger UI, press **Authorize** and paste the `accessToken` value.
 
 Access tokens last fifteen minutes and cannot be revoked; refresh tokens last thirty days, are stored only as a SHA-256 hash and are rotated on every use. Presenting a refresh token twice revokes the whole session, so if a client ever sees an unexpected 401 after a refresh, that is the theft detection firing rather than a bug.
 
-## Import the exercise starter catalogue
+## Import the full exercise dataset
 
-The complete free-exercise-db export and its images are intentionally not stored in this repository. Clone or download it separately, then run the profile-guarded importer explicitly. A normal `dev`, `test` or production startup never imports catalogue data.
+The starter catalogue in `src/main/resources/exercise-seed/starter-catalogue.json` is imported by
+default under the `exercise-seed` profile and needs no download. It carries no images, which is why
+`FITNESS_EXERCISE_SEED_FAIL_ON_MISSING_IMAGE` defaults to `false` under that profile.
+
+The complete free-exercise-db export and its images are intentionally not stored in this repository. Clone or download it separately, then run the profile-guarded importer explicitly, pointing it away from the starter set and turning the missing-image check back on — that check exists to catch a half-finished download. A normal `dev`, `test` or production startup never imports catalogue data.
 
 PowerShell:
 
 ```powershell
 $env:FITNESS_EXERCISE_SEED_SOURCE = 'C:\datasets\free-exercise-db\dist\exercises.json'
 $env:FITNESS_EXERCISE_SEED_IMAGE_BASE = 'C:\datasets\free-exercise-db\exercises'
+$env:FITNESS_EXERCISE_SEED_FAIL_ON_MISSING_IMAGE = 'true'
 .\gradlew.bat bootRun --args='--spring.profiles.active=dev,exercise-seed'
 ```
 
@@ -123,6 +142,7 @@ macOS/Linux:
 ```shell
 FITNESS_EXERCISE_SEED_SOURCE=/opt/datasets/free-exercise-db/dist/exercises.json \
 FITNESS_EXERCISE_SEED_IMAGE_BASE=/opt/datasets/free-exercise-db/exercises \
+FITNESS_EXERCISE_SEED_FAIL_ON_MISSING_IMAGE=true \
 ./gradlew bootRun --args='--spring.profiles.active=dev,exercise-seed'
 ```
 

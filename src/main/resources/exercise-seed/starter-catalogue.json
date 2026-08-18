@@ -1,0 +1,282 @@
+[
+  {
+    "id": "starter-barbell-bench-press", "name": "Barbell Bench Press",
+    "level": "intermediate", "mechanic": "compound", "equipment": "barbell",
+    "primaryMuscles": ["chest"], "secondaryMuscles": ["triceps", "shoulders"],
+    "instructions": ["Lie on the bench with the bar over your eyes.", "Lower it to the chest and press back up."],
+    "images": []
+  },
+  {
+    "id": "starter-incline-dumbbell-press", "name": "Incline Dumbbell Press",
+    "level": "intermediate", "mechanic": "compound", "equipment": "dumbbell",
+    "primaryMuscles": ["chest"], "secondaryMuscles": ["shoulders", "triceps"],
+    "instructions": ["Set the bench to about thirty degrees.", "Press the dumbbells up and together."],
+    "images": []
+  },
+  {
+    "id": "starter-push-up", "name": "Push Up",
+    "level": "beginner", "mechanic": "compound", "equipment": "body only",
+    "primaryMuscles": ["chest"], "secondaryMuscles": ["triceps", "abdominals"],
+    "instructions": ["Hold a straight line from head to heels.", "Lower until the chest is near the floor and press up."],
+    "images": []
+  },
+  {
+    "id": "starter-cable-fly", "name": "Cable Fly",
+    "level": "intermediate", "mechanic": "isolation", "equipment": "cable",
+    "primaryMuscles": ["chest"], "secondaryMuscles": ["shoulders"],
+    "instructions": ["Keep a soft bend in the elbows.", "Bring the handles together in front of the chest."],
+    "images": []
+  },
+  {
+    "id": "starter-pull-up", "name": "Pull Up",
+    "level": "intermediate", "mechanic": "compound", "equipment": "body only",
+    "primaryMuscles": ["lats"], "secondaryMuscles": ["biceps", "middle-back"],
+    "instructions": ["Hang from the bar with hands outside shoulder width.", "Pull until the chin clears the bar."],
+    "images": []
+  },
+  {
+    "id": "starter-lat-pulldown", "name": "Lat Pulldown",
+    "level": "beginner", "mechanic": "compound", "equipment": "cable",
+    "primaryMuscles": ["lats"], "secondaryMuscles": ["biceps"],
+    "instructions": ["Sit with the thighs under the pad.", "Pull the bar to the upper chest."],
+    "images": []
+  },
+  {
+    "id": "starter-barbell-row", "name": "Barbell Row",
+    "level": "intermediate", "mechanic": "compound", "equipment": "barbell",
+    "primaryMuscles": ["middle-back"], "secondaryMuscles": ["lats", "biceps"],
+    "instructions": ["Hinge forward with a flat back.", "Row the bar to the lower ribs."],
+    "images": []
+  },
+  {
+    "id": "starter-seated-cable-row", "name": "Seated Cable Row",
+    "level": "beginner", "mechanic": "compound", "equipment": "cable",
+    "primaryMuscles": ["middle-back"], "secondaryMuscles": ["lats", "biceps"],
+    "instructions": ["Sit tall with a slight lean back.", "Pull the handle to the waist."],
+    "images": []
+  },
+  {
+    "id": "starter-deadlift", "name": "Deadlift",
+    "level": "expert", "mechanic": "compound", "equipment": "barbell",
+    "primaryMuscles": ["lower-back"], "secondaryMuscles": ["hamstrings", "glutes", "traps"],
+    "instructions": ["Set the hips high and the back flat.", "Drive the floor away and stand tall."],
+    "images": []
+  },
+  {
+    "id": "starter-back-squat", "name": "Barbell Back Squat",
+    "level": "intermediate", "mechanic": "compound", "equipment": "barbell",
+    "primaryMuscles": ["quadriceps"], "secondaryMuscles": ["glutes", "hamstrings", "lower-back"],
+    "instructions": ["Rest the bar on the upper back.", "Sit down between the hips and stand back up."],
+    "images": []
+  },
+  {
+    "id": "starter-front-squat", "name": "Front Squat",
+    "level": "expert", "mechanic": "compound", "equipment": "barbell",
+    "primaryMuscles": ["quadriceps"], "secondaryMuscles": ["glutes", "abdominals"],
+    "instructions": ["Hold the bar across the front delts with high elbows.", "Squat down keeping the chest tall."],
+    "images": []
+  },
+  {
+    "id": "starter-leg-press", "name": "Leg Press",
+    "level": "beginner", "mechanic": "compound", "equipment": "machine",
+    "primaryMuscles": ["quadriceps"], "secondaryMuscles": ["glutes"],
+    "instructions": ["Place the feet shoulder width on the platform.", "Lower under control and press back."],
+    "images": []
+  },
+  {
+    "id": "starter-romanian-deadlift", "name": "Romanian Deadlift",
+    "level": "intermediate", "mechanic": "compound", "equipment": "barbell",
+    "primaryMuscles": ["hamstrings"], "secondaryMuscles": ["glutes", "lower-back"],
+    "instructions": ["Push the hips back with soft knees.", "Stop when the hamstrings stretch and stand up."],
+    "images": []
+  },
+  {
+    "id": "starter-leg-curl", "name": "Lying Leg Curl",
+    "level": "beginner", "mechanic": "isolation", "equipment": "machine",
+    "primaryMuscles": ["hamstrings"], "secondaryMuscles": ["calves"],
+    "instructions": ["Lie face down with the pad on the achilles.", "Curl the heels toward the hips."],
+    "images": []
+  },
+  {
+    "id": "starter-leg-extension", "name": "Leg Extension",
+    "level": "beginner", "mechanic": "isolation", "equipment": "machine",
+    "primaryMuscles": ["quadriceps"], "secondaryMuscles": [],
+    "instructions": ["Sit with the pad on the shins.", "Straighten the knees without locking hard."],
+    "images": []
+  },
+  {
+    "id": "starter-walking-lunge", "name": "Walking Lunge",
+    "level": "intermediate", "mechanic": "compound", "equipment": "dumbbell",
+    "primaryMuscles": ["quadriceps"], "secondaryMuscles": ["glutes", "hamstrings"],
+    "instructions": ["Step forward and drop the back knee toward the floor.", "Drive through the front heel."],
+    "images": []
+  },
+  {
+    "id": "starter-hip-thrust", "name": "Barbell Hip Thrust",
+    "level": "intermediate", "mechanic": "compound", "equipment": "barbell",
+    "primaryMuscles": ["glutes"], "secondaryMuscles": ["hamstrings"],
+    "instructions": ["Rest the upper back on a bench.", "Drive the hips to full extension."],
+    "images": []
+  },
+  {
+    "id": "starter-standing-calf-raise", "name": "Standing Calf Raise",
+    "level": "beginner", "mechanic": "isolation", "equipment": "machine",
+    "primaryMuscles": ["calves"], "secondaryMuscles": [],
+    "instructions": ["Stand with the balls of the feet on the step.", "Rise as high as possible and lower slowly."],
+    "images": []
+  },
+  {
+    "id": "starter-overhead-press", "name": "Standing Overhead Press",
+    "level": "intermediate", "mechanic": "compound", "equipment": "barbell",
+    "primaryMuscles": ["shoulders"], "secondaryMuscles": ["triceps", "abdominals"],
+    "instructions": ["Start with the bar at the collarbones.", "Press overhead and finish with the head through."],
+    "images": []
+  },
+  {
+    "id": "starter-dumbbell-lateral-raise", "name": "Dumbbell Lateral Raise",
+    "level": "beginner", "mechanic": "isolation", "equipment": "dumbbell",
+    "primaryMuscles": ["shoulders"], "secondaryMuscles": ["traps"],
+    "instructions": ["Raise the dumbbells out to the sides.", "Stop at shoulder height and lower slowly."],
+    "images": []
+  },
+  {
+    "id": "starter-face-pull", "name": "Face Pull",
+    "level": "beginner", "mechanic": "isolation", "equipment": "cable",
+    "primaryMuscles": ["shoulders"], "secondaryMuscles": ["middle-back", "traps"],
+    "instructions": ["Pull the rope toward the forehead.", "Finish with the elbows high and wide."],
+    "images": []
+  },
+  {
+    "id": "starter-barbell-curl", "name": "Barbell Curl",
+    "level": "beginner", "mechanic": "isolation", "equipment": "barbell",
+    "primaryMuscles": ["biceps"], "secondaryMuscles": ["forearms"],
+    "instructions": ["Keep the elbows at the sides.", "Curl the bar without swinging the hips."],
+    "images": []
+  },
+  {
+    "id": "starter-dumbbell-hammer-curl", "name": "Dumbbell Hammer Curl",
+    "level": "beginner", "mechanic": "isolation", "equipment": "dumbbell",
+    "primaryMuscles": ["biceps"], "secondaryMuscles": ["forearms"],
+    "instructions": ["Hold the dumbbells with a neutral grip.", "Curl without rotating the wrists."],
+    "images": []
+  },
+  {
+    "id": "starter-triceps-pushdown", "name": "Triceps Pushdown",
+    "level": "beginner", "mechanic": "isolation", "equipment": "cable",
+    "primaryMuscles": ["triceps"], "secondaryMuscles": [],
+    "instructions": ["Keep the elbows pinned to the ribs.", "Straighten the arms and control the return."],
+    "images": []
+  },
+  {
+    "id": "starter-close-grip-bench-press", "name": "Close Grip Bench Press",
+    "level": "intermediate", "mechanic": "compound", "equipment": "barbell",
+    "primaryMuscles": ["triceps"], "secondaryMuscles": ["chest", "shoulders"],
+    "instructions": ["Grip just inside shoulder width.", "Keep the elbows close and press."],
+    "images": []
+  },
+  {
+    "id": "starter-dip", "name": "Parallel Bar Dip",
+    "level": "intermediate", "mechanic": "compound", "equipment": "body only",
+    "primaryMuscles": ["triceps"], "secondaryMuscles": ["chest", "shoulders"],
+    "instructions": ["Support yourself on the bars.", "Lower until the elbows reach ninety degrees and press up."],
+    "images": []
+  },
+  {
+    "id": "starter-plank", "name": "Plank",
+    "level": "beginner", "mechanic": "isolation", "equipment": "body only",
+    "primaryMuscles": ["abdominals"], "secondaryMuscles": ["lower-back"],
+    "instructions": ["Rest on the forearms and toes.", "Hold a straight line and brace the midsection."],
+    "images": []
+  },
+  {
+    "id": "starter-hanging-leg-raise", "name": "Hanging Leg Raise",
+    "level": "intermediate", "mechanic": "isolation", "equipment": "body only",
+    "primaryMuscles": ["abdominals"], "secondaryMuscles": ["forearms"],
+    "instructions": ["Hang from the bar without swinging.", "Raise the legs to hip height or above."],
+    "images": []
+  },
+  {
+    "id": "starter-cable-crunch", "name": "Cable Crunch",
+    "level": "beginner", "mechanic": "isolation", "equipment": "cable",
+    "primaryMuscles": ["abdominals"], "secondaryMuscles": [],
+    "instructions": ["Kneel below the rope.", "Curl the ribs toward the hips."],
+    "images": []
+  },
+  {
+    "id": "starter-back-extension", "name": "Back Extension",
+    "level": "beginner", "mechanic": "isolation", "equipment": "body only",
+    "primaryMuscles": ["lower-back"], "secondaryMuscles": ["glutes", "hamstrings"],
+    "instructions": ["Hinge over the pad with a neutral spine.", "Raise until the body is straight."],
+    "images": []
+  },
+  {
+    "id": "starter-barbell-shrug", "name": "Barbell Shrug",
+    "level": "beginner", "mechanic": "isolation", "equipment": "barbell",
+    "primaryMuscles": ["traps"], "secondaryMuscles": ["forearms"],
+    "instructions": ["Hold the bar at arms length.", "Shrug the shoulders straight up."],
+    "images": []
+  },
+  {
+    "id": "starter-kettlebell-swing", "name": "Kettlebell Swing",
+    "level": "intermediate", "mechanic": "compound", "equipment": "kettlebells",
+    "primaryMuscles": ["glutes"], "secondaryMuscles": ["hamstrings", "lower-back"],
+    "instructions": ["Hinge and hike the bell back.", "Snap the hips to float it to chest height."],
+    "images": []
+  },
+  {
+    "id": "starter-goblet-squat", "name": "Goblet Squat",
+    "level": "beginner", "mechanic": "compound", "equipment": "dumbbell",
+    "primaryMuscles": ["quadriceps"], "secondaryMuscles": ["glutes", "abdominals"],
+    "instructions": ["Hold one dumbbell at the chest.", "Squat between the knees and stand."],
+    "images": []
+  },
+  {
+    "id": "starter-band-pull-apart", "name": "Band Pull Apart",
+    "level": "beginner", "mechanic": "isolation", "equipment": "bands",
+    "primaryMuscles": ["shoulders"], "secondaryMuscles": ["middle-back"],
+    "instructions": ["Hold the band at shoulder height.", "Pull it apart until the arms are wide."],
+    "images": []
+  },
+  {
+    "id": "starter-wrist-curl", "name": "Wrist Curl",
+    "level": "beginner", "mechanic": "isolation", "equipment": "dumbbell",
+    "primaryMuscles": ["forearms"], "secondaryMuscles": [],
+    "instructions": ["Rest the forearms on the thighs.", "Curl the wrists up and lower slowly."],
+    "images": []
+  },
+  {
+    "id": "starter-neck-extension", "name": "Neck Extension",
+    "level": "beginner", "mechanic": "isolation", "equipment": "body only",
+    "primaryMuscles": ["neck"], "secondaryMuscles": ["traps"],
+    "instructions": ["Support the head with the hands.", "Extend the neck slowly through a small range."],
+    "images": []
+  },
+  {
+    "id": "starter-hip-abduction", "name": "Seated Hip Abduction",
+    "level": "beginner", "mechanic": "isolation", "equipment": "machine",
+    "primaryMuscles": ["abductors"], "secondaryMuscles": ["glutes"],
+    "instructions": ["Sit with the pads outside the knees.", "Push the knees apart and return slowly."],
+    "images": []
+  },
+  {
+    "id": "starter-hip-adduction", "name": "Seated Hip Adduction",
+    "level": "beginner", "mechanic": "isolation", "equipment": "machine",
+    "primaryMuscles": ["adductors"], "secondaryMuscles": [],
+    "instructions": ["Sit with the pads inside the knees.", "Squeeze the knees together and return slowly."],
+    "images": []
+  },
+  {
+    "id": "starter-burpee", "name": "Burpee",
+    "level": "intermediate", "mechanic": "compound", "equipment": "body only",
+    "primaryMuscles": ["full-body"], "secondaryMuscles": ["chest", "quadriceps"],
+    "instructions": ["Drop to a push up.", "Jump the feet in and leap up."],
+    "images": []
+  },
+  {
+    "id": "starter-medicine-ball-slam", "name": "Medicine Ball Slam",
+    "level": "beginner", "mechanic": "compound", "equipment": "medicine ball",
+    "primaryMuscles": ["full-body"], "secondaryMuscles": ["abdominals", "lats"],
+    "instructions": ["Raise the ball overhead.", "Slam it down and catch the bounce."],
+    "images": []
+  }
+]

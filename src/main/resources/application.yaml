@@ -155,3 +155,32 @@ logging:
     com.fitness: ${LOG_LEVEL_APP:INFO}
   pattern:
     level: "%5p [requestId:%X{requestId:-}]"
+
+---
+#  The exercise-seed profile, and only it, imports the catalogue.
+#
+#  docs/30 §30.4 step 2 says "the catalogue is seeded" is what done means, but a fresh clone had an
+#  empty catalogue: the import needed an 800-exercise dataset downloaded from elsewhere, so the
+#  catalogue screen had nothing to show and the builder could not be exercised at all.
+#
+#  A starter set now ships in the repository, and it is what this profile imports by default. It
+#  carries no images, so failOnMissingImage is off here — that flag exists to catch a half-finished
+#  download of the real dataset, which is a different situation and sets it back on explicitly:
+#
+#    FITNESS_EXERCISE_SEED_SOURCE=/path/to/exercises.json \
+#    FITNESS_EXERCISE_SEED_IMAGE_BASE=/path/to/images \
+#    FITNESS_EXERCISE_SEED_FAIL_ON_MISSING_IMAGE=true \
+#    ./gradlew bootRun --args='--spring.profiles.active=exercise-seed'
+#
+#  The import is idempotent: running it twice leaves the same rows, updating what changed and
+#  touching nothing else.
+spring:
+  config:
+    activate:
+      on-profile: exercise-seed
+fitness:
+  exercise:
+    seed:
+      source: ${FITNESS_EXERCISE_SEED_SOURCE:classpath:exercise-seed/starter-catalogue.json}
+      image-base: ${FITNESS_EXERCISE_SEED_IMAGE_BASE:}
+      fail-on-missing-image: ${FITNESS_EXERCISE_SEED_FAIL_ON_MISSING_IMAGE:false}

@@ -11,19 +11,33 @@ import java.nio.file.Path;
 import java.time.Duration;
 import java.util.Locale;
 import lombok.RequiredArgsConstructor;
+import org.springframework.core.io.DefaultResourceLoader;
+import org.springframework.core.io.Resource;
+import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
 
 @Component
 @RequiredArgsConstructor
 final class SeedSourceReader {
 
+    private static final String CLASSPATH_PREFIX = "classpath:";
     private static final Duration HTTP_TIMEOUT = Duration.ofSeconds(30);
+
+    private final ResourceLoader resources = new DefaultResourceLoader();
     private final HttpClient httpClient = HttpClient.newBuilder()
             .followRedirects(HttpClient.Redirect.NORMAL)
             .connectTimeout(HTTP_TIMEOUT)
             .build();
 
+    /**
+     * {@code classpath:} is understood so that the starter catalogue can ship inside the
+     * application itself (docs/30 §30.4 step 2). A seed that only reads from the filesystem or the
+     * network is a seed a fresh clone cannot run, which is the defect the starter set exists to fix.
+     */
     SeedPayload read(String location, long byteLimit) {
+        if (isClasspath(location)) {
+            return readClasspath(location.trim(), byteLimit);
+        }
         URI uri = toUri(location);
         return switch (uri.getScheme().toLowerCase(Locale.ROOT)) {
             case "file" -> readFile(Path.of(uri), byteLimit);
@@ -32,7 +46,30 @@ final class SeedSourceReader {
         };
     }
 
+    private SeedPayload readClasspath(String location, long byteLimit) {
+        Resource resource = resources.getResource(location);
+        if (!resource.exists()) {
+            throw new IllegalStateException("Cannot read seed resource " + location);
+        }
+        try (InputStream stream = resource.getInputStream()) {
+            byte[] content = stream.readNBytes(Math.toIntExact(byteLimit + 1));
+            if (content.length > byteLimit) {
+                throw new IllegalArgumentException("Seed resource exceeds byte limit: " + location);
+            }
+            return new SeedPayload(content, contentType(location));
+        } catch (IOException exception) {
+            throw new IllegalStateException("Cannot read seed resource " + location, exception);
+        }
+    }
+
     String inferImageBase(String source) {
+        if (isClasspath(source)) {
+            // The starter catalogue carries no images, so this base is never read from. It still has
+            // to be derivable: the loader asks for it before it knows whether any row wants an image.
+            String path = source.trim().substring(CLASSPATH_PREFIX.length());
+            int lastSlash = path.lastIndexOf('/');
+            return CLASSPATH_PREFIX + (lastSlash < 0 ? "" : path.substring(0, lastSlash + 1));
+        }
         URI sourceUri = toUri(source);
         if ("file".equalsIgnoreCase(sourceUri.getScheme())) {
             Path parent = Path.of(sourceUri).toAbsolutePath().normalize().getParent();
@@ -112,6 +149,11 @@ final class SeedSourceReader {
         } catch (IOException exception) {
             throw new IllegalStateException("Cannot read seed resource " + uri, exception);
         }
+    }
+
+    private static boolean isClasspath(String location) {
+        return location != null
+                && location.trim().regionMatches(true, 0, CLASSPATH_PREFIX, 0, CLASSPATH_PREFIX.length());
     }
 
     private static URI toUri(String location) {
