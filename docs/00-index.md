@@ -74,6 +74,7 @@
 | 40 | [Каркас и `user`](40-agent-prompt-step-0-1.md) | Запускается дважды: Step 0, затем Step 1 после `auth` |
 | 41 | [`exercise`](41-agent-prompt-step-2.md) | Каталог упражнений |
 | 42 | [`auth`](42-agent-prompt-auth.md) | Авторизация на Spring Security |
+| 54b | [Доделка бэкенда](54b-agent-prompt-backend-remediation.md) | Контракты API и пять оставшихся модулей |
 
 ---
 
