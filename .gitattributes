@@ -1,3 +1,9 @@
 *.sh text eol=lf
 /gradlew text eol=lf
 /gradlew.bat text eol=crlf
+
+# The documentation is hashed byte for byte by Step2DocumentationIntegrityTest.
+# Git for Windows installs core.autocrlf=true by default, which would check these
+# out with CRLF and fail that test on a clean clone. Pin them so the bytes on disk
+# are the bytes that were committed, on every platform.
+*.md text eol=lf
