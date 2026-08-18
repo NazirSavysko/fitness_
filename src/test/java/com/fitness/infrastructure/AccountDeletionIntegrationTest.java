@@ -160,8 +160,9 @@ class AccountDeletionIntegrationTest {
 
     /** One row in every table an erased account is supposed to lose. */
     private void seedEveryModule(UUID userId) {
-        // The profile is provisioned on first access rather than by an AccountRegistered listener,
-        // so the test asks for it the same way a first request would.
+        // AccountRegisteredListener provisions the profile from the event (docs/27 §27.10), but this
+        // test creates its accounts directly rather than through registration. Calling the same
+        // idempotent operation is how a first request would find the profile either way.
         provisioning.ensureProvisioned(userId);
         assertThat(count("user_data.user_profile", "id", userId)).isEqualTo(1);
         jdbc.update("""
