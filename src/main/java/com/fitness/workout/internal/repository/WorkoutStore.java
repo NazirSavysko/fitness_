@@ -6,6 +6,7 @@ import com.fitness.workout.internal.domain.WorkoutSession;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.Collection;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -208,6 +209,23 @@ public class WorkoutStore {
 
     public void flush() {
         sessions.flush();
+    }
+
+    /** Asked by {@code chat} through its port, so a comment can find whose video it is about. */
+    public Optional<UUID> findVideoOwner(UUID videoId) {
+        return sets.findVideoOwner(videoId).stream().findFirst();
+    }
+
+    /** Session-to-owner for a whole list, in one statement. Unknown sessions are simply absent. */
+    public Map<UUID, UUID> findSessionOwners(Collection<UUID> sessionIds) {
+        if (sessionIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, UUID> owners = new LinkedHashMap<>(sessionIds.size());
+        for (Object[] row : sessions.findOwners(sessionIds, VISIBLE)) {
+            owners.put((UUID) row[0], (UUID) row[1]);
+        }
+        return Map.copyOf(owners);
     }
 
     private static Pageable page(Pageable pageable) {

@@ -24,7 +24,7 @@ import org.springframework.stereotype.Component;
  * learns that trainers exist.
  */
 @Slf4j
-@Component
+@Component("workoutMediaAdapter")
 @RequiredArgsConstructor
 public class MediaAdapter implements MediaPort {
 

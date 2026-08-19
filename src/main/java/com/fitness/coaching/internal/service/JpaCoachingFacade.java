@@ -33,6 +33,18 @@ public class JpaCoachingFacade implements CoachingFacade {
 
     @Override
     @Transactional(readOnly = true)
+    public boolean hasLiveRelation(UUID trainerId, UUID clientId) {
+        return cache.liveRelation(trainerId, clientId, () -> store.existsLiveRelation(trainerId, clientId));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> liveClientsOf(UUID trainerId) {
+        return store.findLiveClientsOf(trainerId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public Optional<UUID> findActiveTrainerOf(UUID clientId) {
         return store.findActiveTrainerOf(clientId);
     }

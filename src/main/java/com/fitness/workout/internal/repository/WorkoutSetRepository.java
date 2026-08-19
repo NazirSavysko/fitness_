@@ -37,4 +37,16 @@ interface WorkoutSetRepository extends JpaRepository<WorkoutSet, UUID> {
                AND video.requestedAt >= :since
             """)
     long countVideosSince(@Param("userId") UUID userId, @Param("since") Instant since);
+
+    /**
+     * Whose video this is, resolved back up to the session that owns it. Asked by {@code chat}
+     * through its port before letting anybody comment on it.
+     */
+    @Query("""
+            SELECT recordedSet.exercise.block.session.userId
+              FROM WorkoutSet recordedSet
+              JOIN recordedSet.videos video
+             WHERE video.id = :videoId
+            """)
+    List<UUID> findVideoOwner(@Param("videoId") UUID videoId);
 }

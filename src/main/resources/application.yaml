@@ -22,7 +22,7 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 20s
   datasource:
-    url: jdbc:postgresql://${FITNESS_DB_HOST:127.0.0.1}:${FITNESS_DB_PORT:5432}/${FITNESS_DB_NAME:fitness}?currentSchema=platform_data,auth_data,media_data,user_data,exercise_data,plan_data,workout_data,coaching_data,public
+    url: jdbc:postgresql://${FITNESS_DB_HOST:127.0.0.1}:${FITNESS_DB_PORT:5432}/${FITNESS_DB_NAME:fitness}?currentSchema=platform_data,auth_data,media_data,user_data,exercise_data,plan_data,workout_data,coaching_data,chat_data,public
     username: ${FITNESS_DB_USER:}
     # No default. A database password that falls back to something lets the application start
     # against the wrong database without a word about it.
@@ -62,7 +62,7 @@ spring:
     locations: classpath:db/migration/__root
     create-schemas: true
     default-schema: platform_data
-    schemas: platform_data,auth_data,media_data,user_data,exercise_data,plan_data,workout_data,coaching_data
+    schemas: platform_data,auth_data,media_data,user_data,exercise_data,plan_data,workout_data,coaching_data,chat_data
     clean-disabled: true
   docker:
     compose:

@@ -19,11 +19,30 @@ public interface CoachingFacade {
     /** True only while the relationship is {@code ACTIVE}. Suspension is not access. */
     boolean hasActiveRelation(UUID trainerId, UUID clientId);
 
+    /**
+     * True while the relationship is {@code ACTIVE} <em>or</em> {@code SUSPENDED}.
+     *
+     * <p>The distinction exists for one caller. docs/09 §9.5 suspends a collaboration rather than
+     * ending it when an account is blocked, and docs/10 §10.2 leaves the conversation readable
+     * through that: a suspended pair may still read their history, but neither may write to it.
+     * Everywhere else, "may this trainer act on this client's data?" is
+     * {@link #hasActiveRelation} and suspension is a no.
+     */
+    boolean hasLiveRelation(UUID trainerId, UUID clientId);
+
     Optional<UUID> findActiveTrainerOf(UUID clientId);
 
     boolean hasActiveTrainer(UUID clientId);
 
     List<UUID> activeClientsOf(UUID trainerId);
+
+    /**
+     * The clients of a trainer whose relationship is {@code ACTIVE} or {@code SUSPENDED}.
+     *
+     * <p>The bulk form of {@link #hasLiveRelation}, so a caller that would otherwise ask the
+     * question once per conversation can ask it once per request instead.
+     */
+    List<UUID> liveClientsOf(UUID trainerId);
 
     /**
      * Every live pair, for the jobs that have to sweep all of them.

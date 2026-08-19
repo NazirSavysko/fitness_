@@ -139,4 +139,18 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
     List<Object[]> findLastWorkoutAt(
             @Param("userIds") Collection<UUID> userIds,
             @Param("statuses") Collection<WorkoutStatus> statuses);
+
+    /**
+     * Session-to-owner for a list of sessions at once, so a caller filtering two hundred
+     * identifiers does it in one statement rather than two hundred.
+     */
+    @Query("""
+            SELECT session.id, session.userId
+              FROM WorkoutSession session
+             WHERE session.id IN :sessionIds
+               AND session.status IN :statuses
+            """)
+    List<Object[]> findOwners(
+            @Param("sessionIds") Collection<UUID> sessionIds,
+            @Param("statuses") Collection<WorkoutStatus> statuses);
 }

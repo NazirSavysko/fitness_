@@ -3,6 +3,7 @@
         allowedDependencies = {
                 "auth::api", "auth::events", "coaching::api",
                 "exercise::api", "exercise::spi",
+                "chat::spi",
                 "media::api",
                 "plan::api", "plan::spi",
                 "shared::error", "shared::validation", "shared::web"

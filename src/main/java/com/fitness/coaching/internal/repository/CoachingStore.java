@@ -31,6 +31,15 @@ public class CoachingStore {
         return relations.existsActiveRelation(trainerId, clientId);
     }
 
+    /** docs/09 §9.5: a suspended collaboration still exists, it is only frozen. */
+    public boolean existsLiveRelation(UUID trainerId, UUID clientId) {
+        return relations.existsRelationWithStatus(trainerId, clientId, LIVE);
+    }
+
+    public List<UUID> findLiveClientsOf(UUID trainerId) {
+        return relations.findClientIdsWithStatus(trainerId, LIVE);
+    }
+
     public Optional<UUID> findActiveTrainerOf(UUID clientId) {
         return relations.findActiveTrainerIds(clientId).stream().findFirst();
     }

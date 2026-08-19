@@ -50,12 +50,18 @@ public class AccessCache {
         return cached(clientKey(clientId), lookup);
     }
 
+    /** Asked once per conversation read, which under polling is the most frequent read there is. */
+    boolean liveRelation(UUID trainerId, UUID clientId, BooleanSupplier lookup) {
+        return cached(liveKey(trainerId, clientId), lookup);
+    }
+
     /**
-     * Drops everything that could have been affected by a change to this pair: the pair itself and
-     * the client's "do they have a trainer at all" answer.
+     * Drops everything that could have been affected by a change to this pair: the pair itself,
+     * whether they are merely live, and the client's "do they have a trainer at all" answer.
      */
     public void evict(UUID trainerId, UUID clientId) {
         entries.remove(relationKey(trainerId, clientId));
+        entries.remove(liveKey(trainerId, clientId));
         entries.remove(clientKey(clientId));
     }
 
@@ -80,6 +86,10 @@ public class AccessCache {
 
     private static String relationKey(UUID trainerId, UUID clientId) {
         return "r:" + trainerId + ':' + clientId;
+    }
+
+    private static String liveKey(UUID trainerId, UUID clientId) {
+        return "l:" + trainerId + ':' + clientId;
     }
 
     private static String clientKey(UUID clientId) {

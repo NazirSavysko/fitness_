@@ -90,4 +90,32 @@ interface CoachingRelationRepository extends JpaRepository<CoachingRelation, UUI
              ORDER BY relation.trainerUserId ASC, relation.clientUserId ASC
             """)
     List<ActiveCoaching> findActiveRelations();
+
+    /**
+     * The active check widened to a set of statuses, for the one caller that treats a suspended
+     * collaboration as still existing: {@code chat} keeps the history readable through a block
+     * (docs/10 §10.2, docs/09 §9.5).
+     */
+    @Query("""
+            SELECT CASE WHEN COUNT(relation) > 0 THEN TRUE ELSE FALSE END
+              FROM CoachingRelation relation
+             WHERE relation.trainerUserId = :trainerId
+               AND relation.clientUserId = :clientId
+               AND relation.status IN :statuses
+            """)
+    boolean existsRelationWithStatus(
+            @Param("trainerId") UUID trainerId,
+            @Param("clientId") UUID clientId,
+            @Param("statuses") Collection<RelationStatus> statuses);
+
+    @Query("""
+            SELECT relation.clientUserId
+              FROM CoachingRelation relation
+             WHERE relation.trainerUserId = :trainerId
+               AND relation.status IN :statuses
+             ORDER BY relation.startedAt DESC
+            """)
+    List<UUID> findClientIdsWithStatus(
+            @Param("trainerId") UUID trainerId,
+            @Param("statuses") Collection<RelationStatus> statuses);
 }

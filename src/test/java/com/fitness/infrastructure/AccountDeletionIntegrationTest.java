@@ -108,6 +108,44 @@ class AccountDeletionIntegrationTest {
                 (table, count) -> assertThat(count).as("%s still holds data", table).isZero()));
     }
 
+    /**
+     * docs/21 §21.1, the chat row of the table: the conversation keeps a "user deleted" marker.
+     *
+     * <p>The other person is owed a history they can still read. Dropping the conversation would
+     * renumber it under them; dropping nothing would leave the deleted person's words in it. What
+     * survives is the shape of the exchange and a date saying one side is gone.
+     */
+    @Test
+    void chatKeepsTheConversationAndTheMarkerButNotTheWords() {
+        UUID clientId = registerAccount();
+        seedEveryModule(clientId);
+        deletions.requestDeletion(clientId);
+        backdateRequestBeyondTheGracePeriod(clientId);
+
+        purgeJob.purgeExpiredAccounts();
+
+        UUID conversationId = conversationsOf.get(clientId);
+        eventually(() -> {
+            assertThat(liveMessagesOf(clientId)).isZero();
+            assertThat(jdbc.queryForObject(
+                    "SELECT count(*) FROM chat_data.conversation WHERE id = ?",
+                    Integer.class, conversationId))
+                    .as("the conversation itself survives for the other party")
+                    .isEqualTo(1);
+            assertThat(jdbc.queryForObject(
+                    "SELECT client_deleted_at FROM chat_data.conversation WHERE id = ?",
+                    java.sql.Timestamp.class, conversationId))
+                    .as("and it says which side is gone")
+                    .isNotNull();
+            assertThat(jdbc.queryForObject(
+                    "SELECT count(*) FROM chat_data.message "
+                            + "WHERE sender_user_id = ? AND body IS NOT NULL",
+                    Integer.class, clientId))
+                    .as("no words of the deleted person are left")
+                    .isZero();
+        });
+    }
+
     /** Running the job twice must not re-announce the erasure and ask everyone to delete again. */
     @Test
     void theJobIsIdempotent() {
@@ -201,6 +239,10 @@ class AccountDeletionIntegrationTest {
                      duration_sec, status, created_at, uploaded_at, version)
                 VALUES (?, ?, 'WORKOUT_VIDEO', ?, 'video/mp4', 1024, 30, 'UPLOADED', now(), now(), 0)
                 """, UUID.randomUUID(), userId, "media/" + userId + "/" + UUID.randomUUID());
+
+        // A conversation with a message this person sent. The trainer on the other side is somebody
+        // else, which is the whole point: docs/21 §21.1 owes them a readable history afterwards.
+        seedConversationWith(userId);
 
         // The session records a catalogue exercise, deliberately not the person's own one: their
         // personal exercise has to be unused so that deletion is the expected outcome for it. The
@@ -318,7 +360,39 @@ class AccountDeletionIntegrationTest {
                 count("exercise_data.exercise_submission", "author_user_id", userId));
         rows.put("exercise_data.exercise", count("exercise_data.exercise", "owner_user_id", userId));
         rows.put("media_data.media_file", count("media_data.media_file", "owner_user_id", userId));
+        // docs/21 §21.1 gives chat the one qualified answer in the table: the person's messages and
+        // attachments go, the conversation keeps a "user deleted" marker so the other side is not
+        // left reading a wall of holes. So what must reach zero is live message content, not rows —
+        // and conversationSurvivesAsATombstone below pins the other half of that sentence.
+        rows.put("chat_data.message (live)", liveMessagesOf(userId));
         return rows;
+    }
+
+    /** One conversation and one message from this person, with somebody else on the other side. */
+    private void seedConversationWith(UUID userId) {
+        UUID conversationId = UUID.randomUUID();
+        jdbc.update("""
+                INSERT INTO chat_data.conversation
+                    (id, trainer_user_id, client_user_id, created_at, last_message_at, version)
+                VALUES (?, ?, ?, now(), now(), 0)
+                """, conversationId, UUID.randomUUID(), userId);
+        jdbc.update("""
+                INSERT INTO chat_data.message
+                    (id, conversation_id, sender_user_id, body, ref_type, is_deleted, created_at)
+                VALUES (?, ?, ?, 'See you on Tuesday', 'NONE', FALSE, now())
+                """, UUID.randomUUID(), conversationId, userId);
+        conversationsOf.put(userId, conversationId);
+    }
+
+    private final Map<UUID, UUID> conversationsOf = new LinkedHashMap<>();
+
+    /** Content gone, structure kept. Counting rows here would assert the opposite of docs/21 §21.1. */
+    private int liveMessagesOf(UUID userId) {
+        Integer count = jdbc.queryForObject(
+                "SELECT count(*) FROM chat_data.message "
+                        + "WHERE sender_user_id = ? AND is_deleted = FALSE",
+                Integer.class, userId);
+        return count == null ? 0 : count;
     }
 
     private int count(String table, String column, UUID value) {
