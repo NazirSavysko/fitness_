@@ -66,6 +66,10 @@ class AccountDeletionServiceTest {
                 .isInstanceOfSatisfying(AccountDeletionRequested.class, event -> {
                     assertThat(event.accountId()).isEqualTo(accountId);
                     assertThat(event.occurredAt()).isEqualTo(NOW);
+                    // docs/12 §12.4: the email about this renders from the event alone, so the
+                    // date it announces travels with it rather than being recomputed elsewhere.
+                    assertThat(event.erasesAt())
+                            .isEqualTo(NOW.plus(AccountDeletionService.GRACE_PERIOD));
                 });
     }
 

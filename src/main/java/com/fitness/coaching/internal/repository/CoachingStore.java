@@ -48,6 +48,10 @@ public class CoachingStore {
         return relations.findActiveClientIds(trainerId);
     }
 
+    public long countActiveRelations() {
+        return relations.countByStatus(RelationStatus.ACTIVE);
+    }
+
     public List<ActiveCoaching> findActiveRelations() {
         return relations.findActiveRelations();
     }

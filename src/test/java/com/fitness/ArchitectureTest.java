@@ -37,8 +37,8 @@ class ArchitectureTest {
                     .map(module -> module.getIdentifier().toString())
                     .collect(java.util.stream.Collectors.toSet()))
                     .isEqualTo(Set.of(
-                            "auth", "chat", "coaching", "exercise", "media", "plan", "shared", "user",
-                            "workout"));
+                            "admin", "auth", "chat", "coaching", "exercise", "media", "notification",
+                            "plan", "shared", "user", "workout"));
             modules.verify();
         } finally {
             if (previous == null) {
@@ -49,11 +49,18 @@ class ArchitectureTest {
         }
     }
 
+    /**
+     * The reading contract is still the same three methods. The two counts added for docs/13 §13.1
+     * are the exception docs/53 §8 allows — an aggregate is answered by the module that owns the
+     * rows — and they are named here so that a fourth <em>reading</em> method cannot arrive quietly.
+     */
     @Test
-    void exerciseFacade_keepsItsMinimalThreeMethodContract() throws Exception {
+    void exerciseFacade_keepsItsMinimalReadingContractPlusTheAdministrationCounts() throws Exception {
         assertThat(ExerciseFacade.class.getDeclaredMethods())
                 .extracting(Method::getName)
-                .containsExactlyInAnyOrder("findById", "findAllById", "isUsableBy");
+                .containsExactlyInAnyOrder(
+                        "findById", "findAllById", "isUsableBy",
+                        "countCommonExercises", "countPendingSubmissions");
 
         Method findById = ExerciseFacade.class.getDeclaredMethod("findById", UUID.class);
         assertThat(findById.getReturnType()).isEqualTo(Optional.class);

@@ -104,6 +104,16 @@ public class WorkoutStore {
         return sessions.countForPlan(planId) > 0;
     }
 
+    /** How many recorded sessions this person has (docs/13 §13.1: a count, never a list). */
+    public long countRecordedOf(UUID userId) {
+        return sessions.countOfUser(userId, RECORDED);
+    }
+
+    /** How many recorded sessions the installation holds, since a moment or since ever. */
+    public long countRecorded(@Nullable Instant since) {
+        return sessions.countAll(RECORDED, since);
+    }
+
     public boolean isPlanDayInProgress(UUID planDayId) {
         return sessions.countForPlanDayWithStatus(planDayId, WorkoutStatus.IN_PROGRESS) > 0;
     }

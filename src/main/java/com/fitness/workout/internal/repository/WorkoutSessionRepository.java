@@ -91,6 +91,30 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
     @Query("SELECT COUNT(session) FROM WorkoutSession session WHERE session.planId = :planId")
     long countForPlan(@Param("planId") UUID planId);
 
+    /**
+     * How many recorded sessions one person has, for the account card of docs/13 §13.1.
+     *
+     * <p>A number, never a list. An administrator may know that somebody trains; what they did is
+     * fitness data and docs/13 §13.2 puts it out of reach.
+     */
+    @Query("""
+            SELECT COUNT(session)
+              FROM WorkoutSession session
+             WHERE session.userId = :userId AND session.status IN :statuses
+            """)
+    long countOfUser(
+            @Param("userId") UUID userId, @Param("statuses") Collection<WorkoutStatus> statuses);
+
+    /** How many sessions the whole installation holds, optionally since a moment. */
+    @Query("""
+            SELECT COUNT(session)
+              FROM WorkoutSession session
+             WHERE session.status IN :statuses
+               AND (:since IS NULL OR session.startedAt >= :since)
+            """)
+    long countAll(
+            @Param("statuses") Collection<WorkoutStatus> statuses, @Param("since") @Nullable Instant since);
+
     /** Every session that counts towards history, oldest first, for the backfill to replay. */
     @Query("""
             SELECT session.id

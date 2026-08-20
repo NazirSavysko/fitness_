@@ -5,6 +5,7 @@ import com.fitness.exercise.api.ExerciseSummary;
 import com.fitness.exercise.internal.domain.Exercise;
 import com.fitness.exercise.internal.mapper.ExerciseMapper;
 import com.fitness.exercise.internal.repository.ExerciseStore;
+import com.fitness.exercise.internal.repository.ExerciseSubmissionStore;
 import com.fitness.shared.error.BadRequestException;
 import com.fitness.shared.error.ErrorCode;
 import java.util.Collection;
@@ -26,6 +27,7 @@ public class JpaExerciseFacade implements ExerciseFacade {
     private static final int MAXIMUM_BATCH_SIZE = 500;
 
     private final ExerciseStore store;
+    private final ExerciseSubmissionStore submissions;
 
     @Override
     @Transactional(readOnly = true)
@@ -62,5 +64,17 @@ public class JpaExerciseFacade implements ExerciseFacade {
     @Transactional(readOnly = true)
     public boolean isUsableBy(UUID exerciseId, UUID userId) {
         return store.findUsableById(exerciseId, userId).isPresent();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countCommonExercises() {
+        return store.countCommon();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countPendingSubmissions() {
+        return submissions.countPending();
     }
 }

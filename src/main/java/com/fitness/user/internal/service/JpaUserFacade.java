@@ -10,13 +10,18 @@ import com.fitness.user.internal.domain.UserProfile;
 import com.fitness.user.internal.mapper.UserMapper;
 import com.fitness.user.internal.repository.TrainerProfileRepository;
 import com.fitness.user.internal.repository.UserProfileRepository;
+import com.fitness.user.internal.repository.UserSettingsRepository;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,13 +32,16 @@ public class JpaUserFacade implements UserFacade {
 
     private final UserProfileRepository profileRepository;
     private final TrainerProfileRepository trainerRepository;
+    private final UserSettingsRepository settingsRepository;
 
     public JpaUserFacade(
             UserProfileRepository profileRepository,
-            TrainerProfileRepository trainerRepository
+            TrainerProfileRepository trainerRepository,
+            UserSettingsRepository settingsRepository
     ) {
         this.profileRepository = profileRepository;
         this.trainerRepository = trainerRepository;
+        this.settingsRepository = settingsRepository;
     }
 
     @Override
@@ -76,6 +84,25 @@ public class JpaUserFacade implements UserFacade {
                         "Trainer profile was not found"
                 ));
         return UserMapper.toPublicTrainer(profile, trainer);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<String> preferredLanguage(UUID userId) {
+        Objects.requireNonNull(userId, "userId");
+        return settingsRepository.findById(userId).map(settings -> settings.language());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<UUID> findIdsByNameContaining(String fragment, int limit) {
+        String trimmed = Objects.requireNonNull(fragment, "fragment").strip();
+        if (trimmed.isEmpty()) {
+            return List.of();
+        }
+        String pattern = "%" + trimmed.toLowerCase(Locale.ROOT) + "%";
+        return profileRepository.findIdsByNameFragment(
+                pattern, PageRequest.ofSize(Math.clamp(limit, 1, MAXIMUM_BATCH_SIZE)));
     }
 
     private UserProfile requireProfile(UUID userId) {

@@ -151,6 +151,11 @@ public class ExerciseStore {
         exerciseRepository.flush();
     }
 
+    /** How many visible common exercises the catalogue holds (docs/13 §13.1). */
+    public long countCommon() {
+        return exerciseRepository.countByCustomFalseAndHiddenFalse();
+    }
+
     public long countImported() {
         return exerciseRepository.countByExternalIdIsNotNull();
     }

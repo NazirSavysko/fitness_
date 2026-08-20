@@ -134,7 +134,7 @@ public class CoachingService {
                 announce(relation);
                 events.publishEvent(new CoachingRelationSuspended(
                         UUID.randomUUID(), relation.getId(), relation.getTrainerUserId(),
-                        relation.getClientUserId(), clock.instant()));
+                        relation.getClientUserId(), userId, clock.instant()));
                 suspended++;
             }
         }

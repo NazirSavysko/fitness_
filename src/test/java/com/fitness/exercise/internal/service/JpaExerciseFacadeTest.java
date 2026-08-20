@@ -9,6 +9,7 @@ import com.fitness.exercise.internal.domain.Exercise;
 import com.fitness.exercise.internal.domain.ExerciseName;
 import com.fitness.exercise.internal.domain.MuscleGroup;
 import com.fitness.exercise.internal.repository.ExerciseStore;
+import com.fitness.exercise.internal.repository.ExerciseSubmissionStore;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -34,7 +35,7 @@ class JpaExerciseFacadeTest {
         ExerciseStore store = mock(ExerciseStore.class);
         when(store.findByIdForReference(exerciseId)).thenReturn(Optional.of(hidden));
         when(store.findAllByIdsForReference(List.of(exerciseId))).thenReturn(List.of(hidden));
-        JpaExerciseFacade facade = new JpaExerciseFacade(store);
+        JpaExerciseFacade facade = new JpaExerciseFacade(store, mock(ExerciseSubmissionStore.class));
 
         assertThat(facade.findById(exerciseId)).get().extracting(summary -> summary.hidden()).isEqualTo(true);
         assertThat(facade.findAllById(List.of(exerciseId))).containsKey(exerciseId);
@@ -47,6 +48,7 @@ class JpaExerciseFacadeTest {
         ExerciseStore store = mock(ExerciseStore.class);
         when(store.findUsableById(exerciseId, userId)).thenReturn(Optional.empty());
 
-        assertThat(new JpaExerciseFacade(store).isUsableBy(exerciseId, userId)).isFalse();
+        assertThat(new JpaExerciseFacade(store, mock(ExerciseSubmissionStore.class))
+                .isUsableBy(exerciseId, userId)).isFalse();
     }
 }

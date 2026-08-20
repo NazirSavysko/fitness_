@@ -68,10 +68,11 @@ public class AccountDeletionService {
         account.requestDeletion(now);
         accounts.save(account);
         refreshTokens.revokeAllSessions(accountId);
-        events.publishEvent(new AccountDeletionRequested(UUID.randomUUID(), accountId, now));
+        Instant erasesAt = now.plus(GRACE_PERIOD);
+        events.publishEvent(new AccountDeletionRequested(UUID.randomUUID(), accountId, erasesAt, now));
         log.info("Account {} requested deletion; it will be erased after {} days",
                 accountId, GRACE_PERIOD.toDays());
-        return now.plus(GRACE_PERIOD);
+        return erasesAt;
     }
 
     /**

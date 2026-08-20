@@ -50,8 +50,9 @@ class PostgreSqlMigrationIntegrationTest {
         MigrateResult workoutResult = workoutFlyway.migrate();
 
         assertThat(rootResult.success).isTrue();
-        // One per module schema, plus V7 relocating citext, V8 adding media_data, V9 chat_data.
-        assertThat(rootResult.migrationsExecuted).isEqualTo(9);
+        // One per module schema, plus V7 relocating citext, V8 adding media_data, V9 chat_data,
+        // V10 notification_data and V11 admin_data.
+        assertThat(rootResult.migrationsExecuted).isEqualTo(11);
         assertThat(workoutResult.success).isTrue();
         assertThat(workoutResult.migrationsExecuted).isEqualTo(2);
         assertThat(authResult.success).isTrue();
@@ -156,7 +157,8 @@ class PostgreSqlMigrationIntegrationTest {
             // Versions rather than row counts: a history table also holds a baseline row and, for
             // the root instance, a schema-creation row, neither of which is a migration.
             assertThat(appliedVersions(connection, "flyway_schema_history"))
-                    .containsExactlyInAnyOrder("1", "2", "3", "4", "5", "6", "7", "8", "9");
+                    .containsExactlyInAnyOrder(
+                            "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11");
             assertThat(appliedVersions(connection, "flyway_schema_history_workout"))
                     .containsExactlyInAnyOrder("0", "1", "2");
             assertThat(appliedVersions(connection, "flyway_schema_history_auth"))

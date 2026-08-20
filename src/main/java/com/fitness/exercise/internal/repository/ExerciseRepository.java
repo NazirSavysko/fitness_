@@ -15,6 +15,9 @@ interface ExerciseRepository extends JpaRepository<Exercise, UUID>, JpaSpecifica
 
     long countByExternalIdIsNotNull();
 
+    /** How big the common catalogue is, for the metrics of docs/13 §13.1. */
+    long countByCustomFalseAndHiddenFalse();
+
     @Query(value = """
             SELECT EXISTS (
                 SELECT 1

@@ -41,6 +41,10 @@ public class ExerciseSubmissionStore {
         return repository.findAllByAuthorUserId(authorUserId, pageable);
     }
 
+    public long countPending() {
+        return repository.countByStatus(SubmissionStatus.PENDING);
+    }
+
     public Page<ExerciseSubmission> findPending(Pageable pageable) {
         return repository.findAllByStatus(SubmissionStatus.PENDING, pageable);
     }

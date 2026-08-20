@@ -66,4 +66,10 @@ public class JpaCoachingFacade implements CoachingFacade {
     public List<ActiveCoaching> activeRelations() {
         return store.findActiveRelations();
     }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countActiveRelations() {
+        return store.countActiveRelations();
+    }
 }

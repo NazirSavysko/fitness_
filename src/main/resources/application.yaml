@@ -22,7 +22,7 @@ spring:
   lifecycle:
     timeout-per-shutdown-phase: 20s
   datasource:
-    url: jdbc:postgresql://${FITNESS_DB_HOST:127.0.0.1}:${FITNESS_DB_PORT:5432}/${FITNESS_DB_NAME:fitness}?currentSchema=platform_data,auth_data,media_data,user_data,exercise_data,plan_data,workout_data,coaching_data,chat_data,public
+    url: jdbc:postgresql://${FITNESS_DB_HOST:127.0.0.1}:${FITNESS_DB_PORT:5432}/${FITNESS_DB_NAME:fitness}?currentSchema=platform_data,auth_data,media_data,user_data,exercise_data,plan_data,workout_data,coaching_data,chat_data,notification_data,admin_data,public
     username: ${FITNESS_DB_USER:}
     # No default. A database password that falls back to something lets the application start
     # against the wrong database without a word about it.
@@ -31,17 +31,6 @@ spring:
       connection-timeout: 5000
       maximum-pool-size: 10
       connection-init-sql: SET TIME ZONE 'UTC'
-  mail:
-    host: ${MAIL_HOST:}
-    port: ${MAIL_PORT:587}
-    username: ${MAIL_USERNAME:}
-    password: ${MAIL_PASSWORD:}
-    properties:
-      mail:
-        smtp:
-          auth: ${MAIL_AUTH:true}
-          starttls:
-            enable: ${MAIL_STARTTLS:true}
   jpa:
     open-in-view: false
     hibernate:
@@ -62,7 +51,7 @@ spring:
     locations: classpath:db/migration/__root
     create-schemas: true
     default-schema: platform_data
-    schemas: platform_data,auth_data,media_data,user_data,exercise_data,plan_data,workout_data,coaching_data,chat_data
+    schemas: platform_data,auth_data,media_data,user_data,exercise_data,plan_data,workout_data,coaching_data,chat_data,notification_data,admin_data
     clean-disabled: true
   docker:
     compose:
@@ -86,7 +75,11 @@ spring:
         schema: platform_data
         schema-initialization:
           enabled: false
-      republish-outstanding-events-on-restart: false
+      # docs/52 §4: an event that was committed but never delivered is delivered on the next
+      # start. Without this a restart between a registration and its email loses the email, and
+      # the publication registry is bookkeeping nobody reads. Idempotency keys (docs/12 §12.4) are
+      # what make the replay safe.
+      republish-outstanding-events-on-restart: true
 
 management:
   endpoints:
@@ -98,6 +91,12 @@ management:
       probes:
         enabled: true
       show-details: never
+  health:
+    # An unreachable SMTP server is not an unhealthy application. The notification queue retries
+    # for five attempts (docs/12 §12.4), so mail being down delays email; reporting the whole
+    # instance as down would take it out of a load balancer over it.
+    mail:
+      enabled: false
 
 springdoc:
   api-docs:
@@ -134,6 +133,16 @@ app:
     from-name: ${MAIL_FROM_NAME:Fitness}
     auth: ${MAIL_AUTH:true}
     starttls: ${MAIL_STARTTLS:true}
+  notification:
+    # docs/12 §12.5 and §12.2. Defaults are the values the document states, so an installation that
+    # configures nothing behaves exactly as written.
+    hourly-email-limit: ${NOTIFICATION_HOURLY_EMAIL_LIMIT:20}
+    digest-interval: ${NOTIFICATION_DIGEST_INTERVAL:24h}
+    queue-batch-size: ${NOTIFICATION_QUEUE_BATCH_SIZE:100}
+    # Appended to APP_PUBLIC_URL to build the links in emails. Never built from a request header:
+    # docs/52 §7.
+    verify-email-path: ${NOTIFICATION_VERIFY_EMAIL_PATH:/verify-email}
+    password-reset-path: ${NOTIFICATION_PASSWORD_RESET_PATH:/reset-password}
   storage:
     endpoint: ${S3_ENDPOINT:}
     region: ${S3_REGION:us-east-1}

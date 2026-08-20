@@ -59,6 +59,9 @@ interface CoachingRelationRepository extends JpaRepository<CoachingRelation, UUI
     Optional<CoachingRelation> findByTrainerUserIdAndClientUserIdAndStatusIn(
             UUID trainerUserId, UUID clientUserId, Collection<RelationStatus> statuses);
 
+    /** How many collaborations are live right now, for the metrics of docs/13 §13.1. */
+    long countByStatus(RelationStatus status);
+
     Page<CoachingRelation> findByTrainerUserIdOrClientUserId(
             UUID trainerUserId, UUID clientUserId, Pageable pageable);
 

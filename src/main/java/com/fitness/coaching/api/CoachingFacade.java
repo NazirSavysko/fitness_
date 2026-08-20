@@ -55,4 +55,12 @@ public interface CoachingFacade {
      * per-pair cache would be a second source of it.
      */
     List<ActiveCoaching> activeRelations();
+
+    /**
+     * How many collaborations are live right now.
+     *
+     * <p>Added for the metrics page of docs/13 §13.1. A number rather than the list above, because
+     * an administrator needs the total and has no business with the pairs.
+     */
+    long countActiveRelations();
 }

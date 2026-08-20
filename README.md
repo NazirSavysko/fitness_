@@ -1,8 +1,11 @@
 # Fitness backend
 
-Fitness is a Spring Boot modular monolith for strength training and remote coaching. Nine modules
+Fitness is a Spring Boot modular monolith for strength training and remote coaching. Eleven modules
 with enforced boundaries, one PostgreSQL database with a schema per module, and its own
 authentication — there is no external identity provider.
+
+The backend is complete: every module of docs/30 §30.4 part one is built, including `notification`
+and `admin`. What is not built is the frontend, which starts at step 12.
 
 ## Getting started
 
@@ -48,8 +51,12 @@ If port 8080 is taken, set `SERVER_PORT` and `APP_PUBLIC_URL` in `.env` to a fre
 
 ## Mail
 
+Mail is real. Registration sends a verification link, a forgotten password sends a reset link, and
+every event of docs/12 §12.1 sends what that table says it sends.
+
 Nothing to configure in development: Mailpit accepts anything and shows every message at
-<http://localhost:8025>.
+<http://localhost:8025>. Under the `dev` profile the same links are also written to the log under a
+framed banner, which is useful when Mailpit is not running; that listener is off everywhere else.
 
 For real delivery, change four variables in `.env` and restart — no code change, no rebuild:
 
@@ -64,9 +71,15 @@ MAIL_STARTTLS=true
 
 Gmail and Yandex require an **app password**, issued in the account's security settings.
 
-Note that until the `notification` module is built (step 10 of docs/30), the application sends no
-mail at all: verification and password-reset links are written to the log instead, framed so they are
-easy to find. That is docs/27 §27.10 and is expected.
+Email leaves through a queue rather than during the request that caused it. A send is retried five
+times at growing intervals and then marked undelivered with the error kept, so an SMTP server that is
+down delays mail instead of losing it — and never rolls back the registration or the workout that
+produced it. The queue drains once a minute (docs/21 §21.6).
+
+Each person may switch off any optional notification at `PATCH /api/v1/me/notification-settings`, or
+all of them at once, or ask for one daily summary instead. Security notifications — verification,
+password reset, a block, a pending deletion — cannot be switched off, and asking to is rejected
+rather than quietly ignored (docs/12 §12.2).
 
 ## Running the tests
 
@@ -97,7 +110,7 @@ that is hard to undo.
 
 ## Register and sign in
 
-Registration takes an email address and a password of at least twelve characters, and nothing else — the account always receives `USER`. Until the `notification` module exists, the verification and reset links are written to the application log under a framed banner; `app.auth.dev-auto-verify-email` can mark the address verified on registration, but only while a development profile is active.
+Registration takes an email address and a password of at least twelve characters, and nothing else — the account always receives `USER`. The verification link is emailed; under the `dev` profile it is also written to the application log under a framed banner. `AUTH_DEV_AUTO_VERIFY_EMAIL` is **false everywhere** and refuses to start under `prod`.
 
 ```shell
 curl --fail --silent --request POST http://localhost:8080/api/v1/auth/register \
@@ -119,6 +132,34 @@ curl --fail --silent --request POST http://localhost:8080/api/v1/auth/refresh \
 In Swagger UI, press **Authorize** and paste the `accessToken` value.
 
 Access tokens last fifteen minutes and cannot be revoked; refresh tokens last thirty days, are stored only as a SHA-256 hash and are rotated on every use. Presenting a refresh token twice revokes the whole session, so if a client ever sees an unexpected 401 after a refresh, that is the theft detection firing rather than a bug.
+
+## Administration
+
+The `ADMIN` role cannot be obtained by registering, and no endpoint grants it — not even to another
+administrator (docs/13 §13.5). It is assigned by hand:
+
+```sql
+INSERT INTO auth_data.auth_account_role (account_id, role)
+SELECT id, 'ADMIN' FROM auth_data.auth_account WHERE email = 'you@example.test';
+```
+
+Then `/api/v1/admin/accounts`, `/api/v1/admin/audit-log`, `/api/v1/admin/metrics`, the common
+catalogue under `/api/v1/admin/exercises`, the submissions under
+`/api/v1/admin/exercise-submissions` and the reference data under `/api/v1/admin/muscle-groups`,
+`/api/v1/admin/equipment` and `/api/v1/admin/specializations`.
+
+Three things it deliberately cannot do (docs/13 §13.2):
+
+- **read anything a user wrote** — no messages, no videos, no personal exercises, no programmes and
+  no session contents. The account card carries counts: how many sessions, how many clients;
+- **act on somebody's behalf.** There is no impersonation endpoint, no flag and no debug path;
+- **edit the log.** Every administrative action is recorded — who, what, when, on what, why, from
+  which address — and the database rejects an `UPDATE` or a `DELETE` on that table with a trigger,
+  for the application's own role as much as for anybody else's.
+
+Blocking requires a reason. It ends every session immediately, the blocked person is emailed the
+reason and reads it again at login, and their collaboration with a trainer is **suspended rather
+than ended** — unblocking restores it (docs/21 §21.2).
 
 ## Import the full exercise dataset
 
@@ -182,3 +223,5 @@ docker compose down --volumes
 - SeaweedFS is local S3-compatible infrastructure only. Steps 1–2 deliberately have no S3 SDK dependency and no production media adapter.
 - Product sources are preserved under `docs/`. Implementation clarifications and deviations are recorded in `docs/decisions/step-0-1.md`.
 - Step 2 implementation choices and documentation ambiguities are recorded in `docs/decisions/step-2.md`.
+- Mail settings come from `app.mail.*` only; there is no second `spring.mail.*` copy to disagree with it. The notification limits of docs/12 §12.5 are `NOTIFICATION_*` in `.env.example`.
+- What the last two modules decided, and what they deliberately did not build, is in `docs/decisions/notification.md` and `docs/decisions/admin.md`.

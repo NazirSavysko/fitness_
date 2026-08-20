@@ -25,7 +25,9 @@ public class ModuleMigrationCallback implements Callback {
 
     /** Module migration folders under {@code classpath:db/migration}, applied in this order. */
     public static final List<String> MODULES =
-            List.of("auth", "media", "user", "exercise", "plan", "workout", "coaching", "chat");
+            List.of(
+                    "auth", "media", "user", "exercise", "plan", "workout", "coaching", "chat",
+                    "notification", "admin");
 
     private static final String LOCATION_PREFIX = "classpath:db/migration/";
     private static final String HISTORY_TABLE_PREFIX = "flyway_schema_history_";

@@ -5,11 +5,13 @@ import com.fitness.workout.api.WorkoutFacade;
 import com.fitness.workout.api.WorkoutSummary;
 import com.fitness.workout.internal.mapper.WorkoutMapper;
 import com.fitness.workout.internal.repository.WorkoutStore;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.jspecify.annotations.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -50,5 +52,17 @@ public class JpaWorkoutFacade implements WorkoutFacade {
                     "At most " + MAXIMUM_BATCH_SIZE + " exercises may be asked about at once");
         }
         return store.lastPerformance(userId, exerciseIds);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countWorkoutsOf(UUID userId) {
+        return store.countRecordedOf(userId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public long countWorkouts(@Nullable Instant since) {
+        return store.countRecorded(since);
     }
 }

@@ -25,6 +25,9 @@ interface ExerciseSubmissionRepository extends JpaRepository<ExerciseSubmission,
 
     Page<ExerciseSubmission> findAllByStatus(SubmissionStatus status, Pageable pageable);
 
+    /** How many proposals are waiting for a decision (docs/13 §13.1). */
+    long countByStatus(SubmissionStatus status);
+
     /**
      * Proposals this person made, removed with the account (docs/21 §21.1).
      *
