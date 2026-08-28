@@ -36,8 +36,8 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, UUID> 
     @Query("""
             SELECT profile.id
               FROM UserProfile profile
-             WHERE LOWER(COALESCE(profile.firstName, '')) LIKE :fragment
-                OR LOWER(COALESCE(profile.lastName, '')) LIKE :fragment
+             WHERE LOWER(COALESCE(profile.firstName, '')) LIKE :fragment ESCAPE '!'
+                OR LOWER(COALESCE(profile.lastName, '')) LIKE :fragment ESCAPE '!'
              ORDER BY profile.id ASC
             """)
     List<UUID> findIdsByNameFragment(@Param("fragment") String fragment, Pageable pageable);

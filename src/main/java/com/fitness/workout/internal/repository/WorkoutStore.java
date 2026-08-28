@@ -111,7 +111,7 @@ public class WorkoutStore {
 
     /** How many recorded sessions the installation holds, since a moment or since ever. */
     public long countRecorded(@Nullable Instant since) {
-        return sessions.countAll(RECORDED, since);
+        return since == null ? sessions.countAll(RECORDED) : sessions.countAllSince(RECORDED, since);
     }
 
     public boolean isPlanDayInProgress(UUID planDayId) {

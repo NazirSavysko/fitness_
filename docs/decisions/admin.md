@@ -58,6 +58,23 @@ Append-only is enforced in the database by a trigger as well as a `REVOKE`. The
 schema, and an owner keeps its privileges. `AdminActionLogAppendOnlyIntegrationTest`
 asserts `UPDATE`, `DELETE` and `TRUNCATE` all fail.
 
+## Filters are specifications, not `:param IS NULL`
+
+Both the account list and the audit log were first written as one query per screen with a
+`(:param IS NULL OR column = :param)` guard per filter. Against a real PostgreSQL that does not
+work: a filter nobody supplied binds a null with no inferable type, and the statement dies with
+`could not determine data type of parameter $7` — or, for the address, with
+`operator does not exist: citext ~~ bytea`. The whole list fails unless every filter is supplied at
+once, which is the opposite of optional.
+
+Both now build a `Specification`, like `ExerciseSpecifications` already did. A filter nobody asked
+for contributes no predicate and never reaches the SQL. The same reasoning removed the nullable
+date from `WorkoutSessionRepository.countAll`, which is now two methods.
+
+Wildcards a person types are escaped on both halves of the account search — the address in
+`AccountSpecifications` and the name in `JpaUserFacade`. Escaping one and not the other still let a
+search for `%` return every account, by way of the name half.
+
 ## Deviation from docs/23 §23.9
 
 `ip_address` is `VARCHAR(45)` rather than `inet`. Hibernate has no mapping for the
@@ -89,3 +106,30 @@ makes; if support ever needs it, that is a product decision with consent.
 
 Also absent, per docs/53 §3: data export, bulk operations across accounts, and
 analytics dashboards.
+
+## Verified against a real PostgreSQL
+
+The Testcontainers suites cannot run where this was built — the container registries are unreachable
+— so the following was exercised by hand against PostgreSQL 16 with the application booted from its
+jar. It is what the integration tests would have covered, and it found five real defects that the
+unit suite could not:
+
+1. `AccountErasureListener` carried both `@ApplicationModuleListener` and `@Transactional`, which
+   Spring refuses outright: **the application would not start**. Now pinned by
+   `EventListenerContractTest`.
+2. The account list failed on `citext ~~ bytea` (above).
+3. The audit log failed on `could not determine data type` (above).
+4. `MediaStore.storageTotals` cast the result row to `Number` — a multi-value select returns a list
+   of rows, so this threw `ClassCastException` the first time anything called it. It is reached from
+   the metrics page, and nothing had called it before. Now an interface projection.
+5. `application-exercise-seed.yaml` shadowed the starter-catalogue defaults in `application.yaml`,
+   because a profile-specific *file* outranks a profile document. The README's three-command start
+   refused with "exercise-seed requires FITNESS_EXERCISE_SEED_SOURCE" and left the catalogue empty.
+   The duplicate file is gone; `ExerciseSeedDefaultsTest` loads the real configuration and pins it.
+
+What was then confirmed working end to end: migrations apply from empty; Hibernate schema validation
+passes for every entity including the `jsonb` payload; registration sends a real verification email
+whose link verifies the address and cannot be reused; blocking requires a reason, ends every session,
+mails the reason to the blocked person and is refused on your own account; the audit log records
+administrative actions from other modules too and rejects `UPDATE`, `DELETE` and `TRUNCATE` at the
+database; metrics return; and the documented start seeds forty exercises.

@@ -12,6 +12,7 @@ import com.fitness.auth.api.event.AccountUnblocked;
 import com.fitness.auth.internal.domain.Account;
 import com.fitness.auth.internal.domain.AccountStatus;
 import com.fitness.auth.internal.repository.AccountRepository;
+import com.fitness.auth.internal.repository.AccountSpecifications;
 import com.fitness.auth.internal.token.RefreshTokenService;
 import java.time.Clock;
 import java.time.Instant;
@@ -20,6 +21,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -109,15 +111,7 @@ public class JpaAuthFacade implements AuthFacade {
     @Override
     @Transactional(readOnly = true)
     public Page<AccountRecord> searchAccounts(AccountQuery query, Pageable pageable) {
-        Page<Account> page = accounts.search(
-                query.emailFragment(),
-                query.userIds(),
-                query.role(),
-                query.status() == null ? null : AccountStatus.valueOf(query.status().name()),
-                query.registeredFrom(),
-                query.registeredTo(),
-                query.activeSince(),
-                pageable);
+        Page<Account> page = accounts.findAll(AccountSpecifications.matching(query), pageable);
         Map<UUID, Instant> lastLogins =
                 lastLoginOf(page.getContent().stream().map(Account::getId).toList());
         return page.map(account -> toRecord(account, lastLogins.get(account.getId())));

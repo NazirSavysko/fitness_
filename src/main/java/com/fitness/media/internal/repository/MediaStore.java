@@ -62,9 +62,7 @@ public class MediaStore {
 
     /** docs/13 §13.1: the storage bill, as two numbers. */
     public com.fitness.media.api.StorageTotals storageTotals() {
-        Object[] totals = files.storageTotals();
-        return new com.fitness.media.api.StorageTotals(
-                ((Number) totals[0]).longValue(),
-                totals[1] == null ? 0L : ((Number) totals[1]).longValue());
+        MediaFileRepository.StorageTotalsRow totals = files.storageTotals();
+        return new com.fitness.media.api.StorageTotals(totals.getFileCount(), totals.getTotalBytes());
     }
 }

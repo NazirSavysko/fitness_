@@ -100,9 +100,23 @@ public class JpaUserFacade implements UserFacade {
         if (trimmed.isEmpty()) {
             return List.of();
         }
-        String pattern = "%" + trimmed.toLowerCase(Locale.ROOT) + "%";
         return profileRepository.findIdsByNameFragment(
-                pattern, PageRequest.ofSize(Math.clamp(limit, 1, MAXIMUM_BATCH_SIZE)));
+                likePattern(trimmed), PageRequest.ofSize(Math.clamp(limit, 1, MAXIMUM_BATCH_SIZE)));
+    }
+
+    /**
+     * A contains-match on what somebody typed, with the wildcards escaped.
+     *
+     * <p>Unescaped, a search for {@code %} matches every profile in the database — which then comes
+     * back to the administration list as "every account matched by name". A person typing a per-cent
+     * sign means a per-cent sign.
+     */
+    static String likePattern(String fragment) {
+        String escaped = fragment.toLowerCase(Locale.ROOT)
+                .replace("!", "!!")
+                .replace("%", "!%")
+                .replace("_", "!_");
+        return "%" + escaped + "%";
     }
 
     private UserProfile requireProfile(UUID userId) {

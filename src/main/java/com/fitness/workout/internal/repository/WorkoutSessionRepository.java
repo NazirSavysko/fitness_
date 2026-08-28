@@ -105,15 +105,28 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
     long countOfUser(
             @Param("userId") UUID userId, @Param("statuses") Collection<WorkoutStatus> statuses);
 
-    /** How many sessions the whole installation holds, optionally since a moment. */
+    /**
+     * How many sessions the whole installation holds.
+     *
+     * <p>Two methods rather than one with a nullable date. A null bound for a parameter PostgreSQL
+     * cannot type ends the statement with "could not determine data type", so "no filter" is
+     * expressed by not having the clause at all.
+     */
     @Query("""
             SELECT COUNT(session)
               FROM WorkoutSession session
              WHERE session.status IN :statuses
-               AND (:since IS NULL OR session.startedAt >= :since)
             """)
-    long countAll(
-            @Param("statuses") Collection<WorkoutStatus> statuses, @Param("since") @Nullable Instant since);
+    long countAll(@Param("statuses") Collection<WorkoutStatus> statuses);
+
+    @Query("""
+            SELECT COUNT(session)
+              FROM WorkoutSession session
+             WHERE session.status IN :statuses
+               AND session.startedAt >= :since
+            """)
+    long countAllSince(
+            @Param("statuses") Collection<WorkoutStatus> statuses, @Param("since") Instant since);
 
     /** Every session that counts towards history, oldest first, for the backfill to replay. */
     @Query("""

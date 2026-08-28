@@ -85,9 +85,24 @@ interface MediaFileRepository extends JpaRepository<MediaFile, UUID> {
      * being paid for.
      */
     @Query("""
-            SELECT COUNT(file), COALESCE(SUM(file.sizeBytes), 0)
+            SELECT COUNT(file) AS fileCount, COALESCE(SUM(file.sizeBytes), 0) AS totalBytes
               FROM MediaFile file
              WHERE file.status = com.fitness.media.api.MediaStatus.UPLOADED
             """)
-    Object[] storageTotals();
+    StorageTotalsRow storageTotals();
+
+    /**
+     * The two numbers, named.
+     *
+     * <p>A projection rather than {@code Object[]}: a multi-value select returns a <em>list</em> of
+     * rows, so an {@code Object[]} return type hands back an array whose single element is the row —
+     * and the cast to {@code Number} then fails at runtime, which is where this went before anybody
+     * called it. Names cannot be got wrong the same way.
+     */
+    interface StorageTotalsRow {
+
+        long getFileCount();
+
+        long getTotalBytes();
+    }
 }
