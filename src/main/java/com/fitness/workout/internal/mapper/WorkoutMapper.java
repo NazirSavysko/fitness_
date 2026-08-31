@@ -53,6 +53,7 @@ public final class WorkoutMapper {
                 session.getTotalReps(),
                 session.getTotalSets(),
                 session.getDurationSec(),
+                session.getFatigueIndex(),
                 session.version(),
                 blocks);
     }
@@ -84,6 +85,8 @@ public final class WorkoutMapper {
                 exercise.getTonnageKg(),
                 exercise.getReps(),
                 exercise.getWorkingSets(),
+                exercise.getFatigueLastPct(),
+                exercise.getFatigueAvgPct(),
                 sets);
     }
 
@@ -115,6 +118,7 @@ public final class WorkoutMapper {
                 set.getPlannedReps(),
                 set.getTonnageKg(),
                 set.getTotalReps(),
+                set.getFatiguePct(),
                 set.performed(),
                 steps,
                 videos);

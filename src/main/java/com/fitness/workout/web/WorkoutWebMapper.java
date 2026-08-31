@@ -77,7 +77,7 @@ final class WorkoutWebMapper {
                 view.id(), view.userId(), view.planId(), view.planDayId(), view.dayName(), view.status(),
                 view.startedAt(), view.finishedAt(), view.workoutDate(), view.userTimezone(), view.note(),
                 view.totalTonnageKg(), view.totalReps(), view.totalSets(), view.durationSec(),
-                view.version(), blocks);
+                view.fatigueIndex(), view.version(), blocks);
     }
 
     private static WorkoutResponses.BlockResponse toBlock(WorkoutViews.Block view) {
@@ -94,7 +94,7 @@ final class WorkoutWebMapper {
         return new WorkoutResponses.ExerciseResponse(
                 view.id(), view.exerciseId(), view.exerciseName(), view.measurementType(),
                 view.orderIndex(), view.note(), view.skipped(), view.tonnageKg(), view.reps(),
-                view.workingSets(), sets);
+                view.workingSets(), view.fatigueLastPct(), view.fatigueAvgPct(), sets);
     }
 
     private static WorkoutResponses.SetResponse toSet(WorkoutViews.Set view) {
@@ -108,7 +108,7 @@ final class WorkoutWebMapper {
                 view.id(), view.setNumber(), view.roundNumber(), view.purpose(), view.technique(),
                 view.toFailure(), view.forcedReps(), view.cheating(), view.rpe(), view.completedAt(),
                 view.restTakenSec(), view.plannedWeightKg(), view.plannedReps(), view.tonnageKg(),
-                view.totalReps(), view.performed(), steps, videos);
+                view.totalReps(), view.fatiguePct(), view.performed(), steps, videos);
     }
 
     private static RecordedSession toRecordedSession(WorkoutRequests.SubmitWorkoutRequest request) {

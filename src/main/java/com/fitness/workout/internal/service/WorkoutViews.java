@@ -50,6 +50,7 @@ public final class WorkoutViews {
             @Nullable Integer plannedReps,
             @Nullable BigDecimal tonnageKg,
             @Nullable Integer totalReps,
+            @Nullable BigDecimal fatiguePct,
             boolean performed,
             List<Step> steps,
             List<Video> videos
@@ -72,6 +73,8 @@ public final class WorkoutViews {
             @Nullable BigDecimal tonnageKg,
             @Nullable Integer reps,
             @Nullable Integer workingSets,
+            @Nullable BigDecimal fatigueLastPct,
+            @Nullable BigDecimal fatigueAvgPct,
             List<Set> sets
     ) {
 
@@ -115,6 +118,7 @@ public final class WorkoutViews {
             @Nullable Integer totalReps,
             @Nullable Integer totalSets,
             @Nullable Integer durationSec,
+            @Nullable BigDecimal fatigueIndex,
             long version,
             List<Block> blocks
     ) {

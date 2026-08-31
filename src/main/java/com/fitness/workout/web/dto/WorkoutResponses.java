@@ -91,6 +91,12 @@ public final class WorkoutResponses {
             @Nullable Integer plannedReps,
             @Nullable BigDecimal tonnageKg,
             @Nullable Integer totalReps,
+            /**
+             * docs/08 §8.4 and docs/09 §9.4 step 4: the drop against the best working set of this
+             * exercise. Computed once when the session is saved and stored beside it, so this is
+             * the stored number rather than one recomputed for the screen.
+             */
+            @Nullable BigDecimal fatiguePct,
             boolean performed,
             List<StepResponse> steps,
             List<VideoResponse> videos
@@ -113,6 +119,9 @@ public final class WorkoutResponses {
             @Nullable BigDecimal tonnageKg,
             @Nullable Integer reps,
             @Nullable Integer workingSets,
+            /** docs/09 §9.4: the totals a trainer reads per exercise — last and average fatigue. */
+            @Nullable BigDecimal fatigueLastPct,
+            @Nullable BigDecimal fatigueAvgPct,
             List<SetResponse> sets
     ) {
 
@@ -156,6 +165,8 @@ public final class WorkoutResponses {
             @Nullable Integer totalReps,
             @Nullable Integer totalSets,
             @Nullable Integer durationSec,
+            /** docs/08 §8.4: the session's fatigue index, the number docs/09 §9.4 puts in the totals. */
+            @Nullable BigDecimal fatigueIndex,
             long version,
             List<BlockResponse> blocks
     ) {
