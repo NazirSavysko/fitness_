@@ -87,6 +87,24 @@ public class WorkoutSessionService {
                 .map(WorkoutMapper::toSummary);
     }
 
+    /**
+     * One week of somebody else's history, for the trainer's client card (docs/09 §9.4 step 3).
+     *
+     * <p>Reuses the same query and the same summary mapping as {@link #history}; only the subject
+     * differs. The access check has already happened — every {@code {clientId}} route passes through
+     * the guard {@code coaching} registers before the handler runs.
+     *
+     * @param weekStart the Monday of the week to open, or {@code null} for the whole history
+     */
+    @Transactional(readOnly = true)
+    public Page<WorkoutSummary> historyOfClient(
+            UUID clientId, @Nullable LocalDate weekStart, Pageable pageable) {
+        LocalDate from = weekStart;
+        LocalDate to = weekStart == null ? null : weekStart.plusDays(6);
+        return store.listHistory(clientId, from, to, null, null, pageable)
+                .map(WorkoutMapper::toSummary);
+    }
+
     @Transactional(readOnly = true)
     public java.util.Optional<UUID> inProgressSessionId() {
         CurrentUser user = access.requireVerifiedUser();

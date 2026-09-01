@@ -12,7 +12,8 @@
 @ApplicationModule(
         displayName = "Coaching",
         allowedDependencies = {
-                "auth::api", "auth::events", "user::api", "shared::error", "shared::validation"
+                "auth::api", "auth::events", "user::api",
+                "shared::error", "shared::validation", "shared::web"
         }
 )
 @NullMarked

@@ -2,6 +2,7 @@ package com.fitness.coaching.web;
 
 import com.fitness.auth.api.CurrentUserProvider;
 import com.fitness.coaching.internal.service.CoachingService;
+import com.fitness.shared.web.PageResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -87,10 +88,10 @@ public class CoachingController {
     }
 
     @GetMapping(version = "1")
-    public CoachingDtos.PageResponse<CoachingDtos.RelationResponse> list(
+    public PageResponse<CoachingDtos.RelationResponse> list(
             @RequestParam(defaultValue = "0") @Min(0) int page,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return CoachingDtos.PageResponse.from(coaching.list(PageRequest.of(page, size)));
+        return CoachingDtos.pageOf(coaching.list(PageRequest.of(page, size)));
     }
 
     @GetMapping(path = "/{relationId}", version = "1")

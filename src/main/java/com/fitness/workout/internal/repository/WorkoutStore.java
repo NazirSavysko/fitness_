@@ -87,7 +87,9 @@ public class WorkoutStore {
         Set<WorkoutStatus> statuses = status == null
                 ? VISIBLE
                 : (VISIBLE.contains(status) ? Set.of(status) : Set.of());
-        return sessions.findHistory(userId, statuses, from, to, exerciseId, page(pageable));
+        return sessions.findAll(
+                WorkoutSessionSpecifications.history(userId, statuses, from, to, exerciseId),
+                page(pageable));
     }
 
     /** Sessions that have been running longer than the abandonment window, oldest first. */
@@ -102,6 +104,39 @@ public class WorkoutStore {
 
     public boolean hasAnyWorkoutForPlan(UUID planId) {
         return sessions.countForPlan(planId) > 0;
+    }
+
+    /**
+     * Sessions and tonnage since a moment, per person, in one query (docs/09 §9.4 step 1).
+     *
+     * <p>Returned as a map so the caller cannot accidentally iterate it into more queries.
+     */
+    public Map<UUID, ClientActivity> activitySince(Collection<UUID> userIds, Instant since) {
+        if (userIds.isEmpty()) {
+            return Map.of();
+        }
+        Map<UUID, ClientActivity> activity = new LinkedHashMap<>();
+        for (WorkoutSessionRepository.ClientActivityRow row
+                : sessions.activitySince(userIds, RECORDED, since)) {
+            activity.put(
+                    row.getUserId(),
+                    new ClientActivity(
+                            row.getSessions(),
+                            row.getTonnageKg() == null
+                                    ? java.math.BigDecimal.ZERO : row.getTonnageKg(),
+                            row.getLastWorkoutAt()));
+        }
+        return activity;
+    }
+
+    /**
+     * Sessions in a window, how much was lifted in them, and when this person last trained at all.
+     *
+     * @param lastWorkoutAt reaches outside the window on purpose — a client who has not trained for
+     *                      a month has zero sessions and a date, and the date is the useful half
+     */
+    public record ClientActivity(
+            int sessions, java.math.BigDecimal tonnageKg, @Nullable Instant lastWorkoutAt) {
     }
 
     /** How many recorded sessions this person has (docs/13 §13.1: a count, never a list). */

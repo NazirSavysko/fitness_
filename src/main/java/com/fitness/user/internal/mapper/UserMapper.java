@@ -152,6 +152,11 @@ public final class UserMapper {
         );
     }
 
+    /** The name as every screen shows it. Public so the client card composes the same one. */
+    public static @Nullable String displayNameOf(UserProfile profile) {
+        return displayName(profile);
+    }
+
     private static @Nullable String displayName(UserProfile profile) {
         String displayName = Stream.of(profile.firstName(), profile.lastName())
                 .filter(value -> value != null && !value.isBlank())

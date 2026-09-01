@@ -4,6 +4,7 @@ import com.fitness.coaching.api.ActiveCoaching;
 import com.fitness.coaching.api.RelationStatus;
 import com.fitness.coaching.internal.domain.CoachingRelation;
 import java.time.Instant;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -46,6 +47,19 @@ public class CoachingStore {
 
     public List<UUID> findActiveClientsOf(UUID trainerId) {
         return relations.findActiveClientIds(trainerId);
+    }
+
+    /** Which of these people the trainer is actively coaching, in one statement. */
+    public Set<UUID> findActiveClientsAmong(UUID trainerId, Collection<UUID> clientIds) {
+        return clientIds.isEmpty()
+                ? Set.of()
+                : Set.copyOf(relations.findActiveClientIdsAmong(trainerId, clientIds));
+    }
+
+    /** The trainer's active clients, a page at a time (docs/09 §9.4 step 1). */
+    public Page<CoachingRelation> listActiveClientsOf(UUID trainerId, Pageable pageable) {
+        return relations.findByTrainerUserIdAndStatusOrderByStartedAtDescIdAsc(
+                trainerId, RelationStatus.ACTIVE, pageable);
     }
 
     public long countActiveRelations() {

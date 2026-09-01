@@ -3,8 +3,10 @@ package com.fitness.coaching.internal.service;
 import com.fitness.coaching.api.ActiveCoaching;
 import com.fitness.coaching.api.CoachingFacade;
 import com.fitness.coaching.internal.repository.CoachingStore;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -59,6 +61,12 @@ public class JpaCoachingFacade implements CoachingFacade {
     @Transactional(readOnly = true)
     public List<UUID> activeClientsOf(UUID trainerId) {
         return store.findActiveClientsOf(trainerId);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Set<UUID> activeClientsAmong(UUID trainerId, Collection<UUID> clientIds) {
+        return store.findActiveClientsAmong(trainerId, clientIds);
     }
 
     @Override

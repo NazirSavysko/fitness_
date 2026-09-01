@@ -4,6 +4,7 @@ import com.fitness.coaching.api.RequestedBy;
 import com.fitness.coaching.api.RelationStatus;
 import com.fitness.coaching.internal.domain.CoachingRelation;
 import com.fitness.shared.validation.SafeRichText;
+import com.fitness.shared.web.PageResponse;
 import jakarta.validation.constraints.NotNull;
 import java.time.Instant;
 import java.util.List;
@@ -54,19 +55,14 @@ public final class CoachingDtos {
         }
     }
 
-    /** docs/31 item 46: every list is served a page at a time. */
-    public record PageResponse<T>(
-            List<T> items, int page, int size, long totalElements, int totalPages, boolean hasNext) {
-
-        public PageResponse {
-            items = List.copyOf(items);
-        }
-
-        static PageResponse<RelationResponse> from(Page<CoachingRelation> source) {
-            return new PageResponse<>(
-                    source.getContent().stream().map(RelationResponse::of).toList(),
-                    source.getNumber(), source.getSize(), source.getTotalElements(),
-                    source.getTotalPages(), source.hasNext());
-        }
+    /**
+     * docs/31 item 46: every list is served a page at a time, in the one envelope every list uses.
+     *
+     * <p>This module kept a copy of that envelope for as long as it had no route needing the shared
+     * one. The trainer's client list needs it, so the copy is gone — two records with the same six
+     * fields is a shape that drifts.
+     */
+    static PageResponse<RelationResponse> pageOf(Page<CoachingRelation> source) {
+        return PageResponse.from(source.map(RelationResponse::of));
     }
 }

@@ -2,6 +2,8 @@ package com.fitness.workout.internal.service;
 
 import com.fitness.coaching.api.CoachingFacade;
 import com.fitness.workout.spi.CoachingPort;
+import java.util.Collection;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -19,6 +21,11 @@ public class CoachingAdapter implements CoachingPort {
     @Override
     public boolean isActiveTrainerOf(UUID trainerId, UUID clientId) {
         return coaching.hasActiveRelation(trainerId, clientId);
+    }
+
+    @Override
+    public Set<UUID> activeClientsAmong(UUID trainerId, Collection<UUID> clientIds) {
+        return coaching.activeClientsAmong(trainerId, clientIds);
     }
 
     @Override

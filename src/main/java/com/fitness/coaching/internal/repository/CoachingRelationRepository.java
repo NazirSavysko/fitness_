@@ -29,6 +29,27 @@ interface CoachingRelationRepository extends JpaRepository<CoachingRelation, UUI
             """)
     boolean existsActiveRelation(@Param("trainerId") UUID trainerId, @Param("clientId") UUID clientId);
 
+    /**
+     * The same check for a whole list, in one statement.
+     *
+     * <p>The per-pair form above is right for a route naming one client, where the answer is cached
+     * and reused. The bulk activity endpoint of docs/09 §9.4 asks about up to two hundred people at
+     * once on a cold cache, and asking two hundred times is the N+1 that docs/49 §7 item 7 exists to
+     * forbid.
+     *
+     * <p>Returns the identifiers that answer yes. The ones missing from the answer are the ones the
+     * caller may not see, and the caller drops them without saying which.
+     */
+    @Query("""
+            SELECT relation.clientUserId
+              FROM CoachingRelation relation
+             WHERE relation.trainerUserId = :trainerId
+               AND relation.clientUserId IN :clientIds
+               AND relation.status = com.fitness.coaching.api.RelationStatus.ACTIVE
+            """)
+    List<UUID> findActiveClientIdsAmong(
+            @Param("trainerId") UUID trainerId, @Param("clientIds") Collection<UUID> clientIds);
+
     @Query("""
             SELECT relation.trainerUserId
               FROM CoachingRelation relation
@@ -61,6 +82,10 @@ interface CoachingRelationRepository extends JpaRepository<CoachingRelation, UUI
 
     /** How many collaborations are live right now, for the metrics of docs/13 §13.1. */
     long countByStatus(RelationStatus status);
+
+    /** The trainer's client list of docs/09 §9.4 step 1, newest collaboration first. */
+    Page<CoachingRelation> findByTrainerUserIdAndStatusOrderByStartedAtDescIdAsc(
+            UUID trainerUserId, RelationStatus status, Pageable pageable);
 
     Page<CoachingRelation> findByTrainerUserIdOrClientUserId(
             UUID trainerUserId, UUID clientUserId, Pageable pageable);

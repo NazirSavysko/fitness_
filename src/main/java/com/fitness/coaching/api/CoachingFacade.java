@@ -1,7 +1,9 @@
 package com.fitness.coaching.api;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 
 /**
@@ -35,6 +37,23 @@ public interface CoachingFacade {
     boolean hasActiveTrainer(UUID clientId);
 
     List<UUID> activeClientsOf(UUID trainerId);
+
+    /**
+     * The bulk form of {@link #hasActiveRelation}: which of these people this trainer is actively
+     * coaching, in one query whatever the size of the list.
+     *
+     * <p>For the endpoints that are handed a list rather than one identifier. Asking the per-pair
+     * question in a loop is one statement per client on a cold cache, and docs/49 §7 item 7 puts a
+     * number on how many that may be: one.
+     *
+     * <p>Deliberately <strong>not</strong> cached. It is already a single statement, and a cache
+     * keyed by whatever list a request happened to send would be a second shape of stale access
+     * answer beside the per-pair one — the failure this module is least able to afford.
+     *
+     * <p>A trainer is never among their own clients: the database refuses a relation whose two
+     * parties are the same person, so the answer cannot contain the caller.
+     */
+    Set<UUID> activeClientsAmong(UUID trainerId, Collection<UUID> clientIds);
 
     /**
      * The clients of a trainer whose relationship is {@code ACTIVE} or {@code SUSPENDED}.

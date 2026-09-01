@@ -12,13 +12,15 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.jspecify.annotations.Nullable;
 import org.springframework.data.repository.query.Param;
 
-interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
+interface WorkoutSessionRepository
+        extends JpaRepository<WorkoutSession, UUID>, JpaSpecificationExecutor<WorkoutSession> {
 
     /**
      * Takes a row lock before ingestion. Ten phones coming out of a tunnel at once all submit the
@@ -36,32 +38,6 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
              WHERE session.userId = :userId AND session.status = :status
             """)
     List<UUID> findIdsByUserAndStatus(@Param("userId") UUID userId, @Param("status") WorkoutStatus status);
-
-    /**
-     * The history list. Every column it reads is on the session row itself; the only thing that
-     * reaches further is the optional exercise filter, and that is an EXISTS test rather than a
-     * join that would multiply the page.
-     */
-    @Query("""
-            SELECT session
-              FROM WorkoutSession session
-             WHERE session.userId = :userId
-               AND session.status IN :statuses
-               AND (:from IS NULL OR session.workoutDate >= :from)
-               AND (:to IS NULL OR session.workoutDate <= :to)
-               AND (:exerciseId IS NULL OR EXISTS (
-                       SELECT 1
-                         FROM WorkoutExercise exercise
-                        WHERE exercise.block.session = session
-                          AND exercise.exerciseId = :exerciseId))
-            """)
-    Page<WorkoutSession> findHistory(
-            @Param("userId") UUID userId,
-            @Param("statuses") Collection<WorkoutStatus> statuses,
-            @Param("from") @Nullable LocalDate from,
-            @Param("to") @Nullable LocalDate to,
-            @Param("exerciseId") @Nullable UUID exerciseId,
-            Pageable pageable);
 
     /** Level one of the bounded session read: the session and its blocks. */
     @Query("""
@@ -90,6 +66,50 @@ interface WorkoutSessionRepository extends JpaRepository<WorkoutSession, UUID> {
 
     @Query("SELECT COUNT(session) FROM WorkoutSession session WHERE session.planId = :planId")
     long countForPlan(@Param("planId") UUID planId);
+
+    /**
+     * Recent activity for a whole list of people at once (docs/09 §9.4 step 1, docs/49 §4.2).
+     *
+     * <p><strong>One query for the list.</strong> A loop over client identifiers is N+1 wearing the
+     * costume of a bulk endpoint, and a trainer with thirty clients would pay for it on every screen.
+     *
+     * <p>All three numbers come from the same scan. The window applies to the two counts through a
+     * conditional aggregate rather than to the {@code WHERE} clause, because the third — when this
+     * person last trained at all — has to see outside the window. Two queries would answer the same
+     * thing and cost a second round trip on a screen that already makes two calls.
+     */
+    @Query("""
+            SELECT session.userId AS userId,
+                   COUNT(CASE WHEN session.startedAt >= :since THEN 1 END) AS sessions,
+                   COALESCE(SUM(CASE WHEN session.startedAt >= :since
+                                     THEN session.totalTonnageKg ELSE 0 END), 0) AS tonnageKg,
+                   MAX(session.startedAt) AS lastWorkoutAt
+              FROM WorkoutSession session
+             WHERE session.userId IN :userIds
+               AND session.status IN :statuses
+             GROUP BY session.userId
+            """)
+    List<ClientActivityRow> activitySince(
+            @Param("userIds") Collection<UUID> userIds,
+            @Param("statuses") Collection<WorkoutStatus> statuses,
+            @Param("since") Instant since);
+
+    /**
+     * One client's row of the trainer's list.
+     *
+     * <p>A named projection rather than {@code Object[]}: four positional casts in the caller is a
+     * runtime failure waiting for somebody to reorder the select list.
+     */
+    interface ClientActivityRow {
+
+        UUID getUserId();
+
+        int getSessions();
+
+        java.math.BigDecimal getTonnageKg();
+
+        Instant getLastWorkoutAt();
+    }
 
     /**
      * How many recorded sessions one person has, for the account card of docs/13 §13.1.

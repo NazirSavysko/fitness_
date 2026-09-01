@@ -54,6 +54,18 @@ public class PlanService {
         return PlanTreeMapper.toTree(plan, catalogue.summaries(PlanTreeMapper.exerciseIds(plan)));
     }
 
+    /**
+     * The programme this person is on right now, for the trainer's client card (docs/09 §9.4).
+     *
+     * <p>Goes through the same {@link #tree} as every other reader, so the plan module's own access
+     * rule applies unchanged: a trainer reads their active client's programme, and nobody else's.
+     */
+    @Transactional(readOnly = true)
+    public PlanTreeView activePlanOf(UUID clientId) {
+        UUID planId = store.findActivePlanId(clientId).orElseThrow(PlanErrors::planNotFound);
+        return tree(planId);
+    }
+
     @Transactional
     public PlanSummaryView update(UUID planId, PlanDetails details) {
         TrainingPlan plan = editablePlan(planId);
