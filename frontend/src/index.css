@@ -1,0 +1,57 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/**
+ * Colours are named by role and defined once, so a theme change is this block and nothing else.
+ * Dark follows the system rather than a toggle: this application is used in a gym, where the phone
+ * is already set the way its owner wants it.
+ */
+@layer base {
+  :root {
+    --surface: 249 250 251;
+    --raised: 255 255 255;
+    --ink: 17 24 39;
+    --muted: 107 114 128;
+    --line: 229 231 235;
+    --accent: 37 99 235;
+    --accent-ink: 255 255 255;
+    --danger: 220 38 38;
+    color-scheme: light;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --surface: 15 23 42;
+      --raised: 30 41 59;
+      --ink: 241 245 249;
+      --muted: 148 163 184;
+      --line: 51 65 85;
+      --accent: 96 165 250;
+      --accent-ink: 15 23 42;
+      --danger: 248 113 113;
+      color-scheme: dark;
+    }
+  }
+
+  html {
+    /* The safe areas matter once this is installed and running without a browser chrome. */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom)
+      env(safe-area-inset-left);
+  }
+
+  body {
+    @apply bg-surface text-ink antialiased;
+    font-family:
+      system-ui,
+      -apple-system,
+      'Segoe UI',
+      Roboto,
+      sans-serif;
+  }
+
+  /* A tap on a control should not select the label under it. Sweaty hands, small buttons. */
+  button {
+    -webkit-tap-highlight-color: transparent;
+  }
+}

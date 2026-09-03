@@ -1,0 +1,7 @@
+dist/
+coverage/
+node_modules/
+src/shared/api/schema.ts
+test-results/
+playwright-report/
+blob-report/
